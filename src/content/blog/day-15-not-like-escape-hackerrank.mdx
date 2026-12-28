@@ -1,0 +1,163 @@
+---
+title: "Day 15: NOT LIKE, ESCAPE Keyword & HackerRank City Queries"
+description: "Exclude patterns with NOT LIKE, match literal % and _ characters using ESCAPE, and solve 5 classic HackerRank STATION SQL challenges."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "not-like", "escape", "hackerrank", "like"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "9 min read"
+course: "sql-basics"
+moduleNumber: 3
+moduleTitle: "Filtering, Concatenation & Query Operators"
+lessonNumber: 15
+---
+
+Suppose you are running an Instagram username check or cleaning messy sign-up data: a user registers with the email `jo__%%$@gmail.com`. Suddenly `_` and `%` aren't SQL wildcards anymore — they are **actual characters** saved inside the email!
+
+How do you tell SQL: *"Search for a real underscore `_`, NOT 'any character'"*? And how do you exclude patterns cleanly with **`NOT LIKE`**? Let's unlock both — and solve **5 real HackerRank SQL challenges** at the end!
+
+---
+
+## 1. Excluding Patterns with `NOT LIKE`
+
+Just flip `LIKE` to `NOT LIKE` whenever you want everything that **breaks** a pattern:
+
+- **Names NOT 5 letters long:** `WHERE first_name NOT LIKE '_____'` (drops `kelly`, `anjel`, `rohan`; returns `tom`, `mike`, `andy`, `ram`, `john`).
+- **Names NOT starting with `'a'`:** `WHERE first_name NOT LIKE 'a%'`.
+- **Combine `LIKE` + `NOT LIKE`:** Find names ending with `'n'` that do NOT start with `'a'`:
+  ```sql
+  SELECT first_name, last_name
+  FROM employee
+  WHERE first_name LIKE '%n' AND first_name NOT LIKE 'a%';
+  -- Returns: rohan sharma, john king
+  ```
+
+---
+
+## 2. Escaping Literal `%` and `_` with `ESCAPE`
+
+Think of the **`ESCAPE` character** as tapping a bodyguard on the shoulder and saying: *"The very next symbol isn't a magic wildcard—treat it as ordinary text!"*
+
+Suppose John's email was updated to `jo__%%$@gmail.com`:
+- `email LIKE '%#_%' ESCAPE '#'` -> Look for a **literal `_`** anywhere in the email (`#_`). Without `ESCAPE`, `'%_%'` would match *every email with ≥ 1 character*!
+- `email LIKE '%1%%' ESCAPE '1'` -> Look for a **literal `%`** anywhere (`1%`). Yes — you can pick `'#'`, `'!'`, `'\\'`, or even `'1'` as your escape character!
+- `email LIKE '%#_#_%' ESCAPE '#'` -> Must have **two side-by-side underscores** (`__`).
+- `email LIKE '%#_%#_%' ESCAPE '#'` -> Must have **two underscores anywhere** (adjacent OR separated by characters via the middle `%`).
+
+Test both **`NOT LIKE`** and **`ESCAPE`** visually right here inside our interactive matcher:
+
+<WildcardLab />
+
+---
+
+## 3. Five Classic HackerRank `STATION` SQL Challenges
+
+Now apply `DISTINCT`, `%` modulo, `LIKE`, and `NOT (... OR ...)` to HackerRank's famous **`STATION`** table (`ID`, `CITY`, `STATE`, `LAT_N`, `LONG_W`):
+
+1. **Weather Observation Station 3** — Unique `CITY` names with an **even `ID`**:
+   ```sql
+   SELECT DISTINCT CITY FROM STATION WHERE ID % 2 = 0;
+   ```
+2. **Weather Observation Station 6** — Unique `CITY` names **starting with a vowel** (`A, E, I, O, U`):
+   ```sql
+   SELECT DISTINCT CITY
+   FROM STATION
+   WHERE CITY LIKE 'A%' OR CITY LIKE 'E%' OR CITY LIKE 'I%' OR CITY LIKE 'O%' OR CITY LIKE 'U%';
+   ```
+3. **Weather Observation Station 9** — Unique `CITY` names **NOT starting with a vowel**:
+   ```sql
+   SELECT DISTINCT CITY
+   FROM STATION
+   WHERE NOT (CITY LIKE 'A%' OR CITY LIKE 'E%' OR CITY LIKE 'I%' OR CITY LIKE 'O%' OR CITY LIKE 'U%');
+   ```
+4. **Weather Observation Station 7** — Unique `CITY` names **ending with a vowel**:
+   ```sql
+   SELECT DISTINCT CITY
+   FROM STATION
+   WHERE CITY LIKE '%A' OR CITY LIKE '%E' OR CITY LIKE '%I' OR CITY LIKE '%O' OR CITY LIKE '%U';
+   ```
+5. **Weather Observation Station 10** — Unique `CITY` names **NOT ending with a vowel**:
+   ```sql
+   SELECT DISTINCT CITY
+   FROM STATION
+   WHERE NOT (CITY LIKE '%A' OR CITY LIKE '%E' OR CITY LIKE '%I' OR CITY LIKE '%O' OR CITY LIKE '%U');
+   ```
+
+<Callout type="note" title="Tip: Case Sensitivity Across Databases">
+  MySQL and SQLite treat <code>LIKE 'A%'</code> as case-insensitive by default, so <code>'A%'</code> matches both <code>'Agra'</code> and <code>'austin'</code>. In PostgreSQL or Oracle (case-sensitive <code>LIKE</code>), convert first with <code>UPPER(CITY) LIKE 'A%'</code> or use PostgreSQL's <code>ILIKE</code>.
+</Callout>
+
+---
+
+## 4. Try `ESCAPE` + HackerRank `STATION` Queries Live!
+
+<SqlTryIt
+  title="Interactive Lab — ESCAPE Wildcards & HackerRank STATION"
+  description="Switch between the special-character employee email audit and a miniature STATION table running all 5 HackerRank problems."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis', 'davis@gmail.com'),
+  (4, 'andy',  'lumb',  'andy@gmail.com'),
+  (7, 'rohan', 'sharma','ro@gmail.com'),
+  (8, 'john',  'king',  'jo__%%$@gmail.com');
+
+CREATE TABLE STATION (
+  ID INTEGER PRIMARY KEY,
+  CITY TEXT,
+  STATE TEXT,
+  LAT_N REAL,
+  LONG_W REAL
+);
+INSERT INTO STATION VALUES
+  (2, 'Agra', 'UP', 27.18, 78.01),
+  (4, 'Udaipur', 'RJ', 24.58, 73.71),
+  (5, 'Pune', 'MH', 18.52, 73.85),
+  (6, 'Pune', 'MH', 18.52, 73.85),
+  (7, 'Ooty', 'TN', 11.41, 76.69),
+  (8, 'Delhi', 'DL', 28.61, 77.20),
+  (9, 'Bengaluru', 'KA', 12.97, 77.59),
+  (11, 'Kochi', 'KL', 9.93, 76.26);
+  `}
+  initialSql={`SELECT first_name, email\nFROM employee\nWHERE email LIKE '%#_%' ESCAPE '#';`}
+  presets={[
+    {
+      label: "Literal '_' with ESCAPE '#'",
+      sql: "SELECT first_name, email FROM employee\nWHERE email LIKE '%#_%' ESCAPE '#';",
+      note: "Only jo__%%$@gmail.com contains a real underscore character!"
+    },
+    {
+      label: "Literal '%' with ESCAPE '1'",
+      sql: "SELECT first_name, email FROM employee\nWHERE email LIKE '%1%%' ESCAPE '1';",
+      note: "Matches literal '%' inside john's email using '1' as the escape prefix."
+    },
+    {
+      label: "HackerRank Station 3 (Even ID)",
+      sql: "SELECT DISTINCT CITY FROM STATION\nWHERE ID % 2 = 0;",
+      note: "Notice Pune appears once for ID 6 even though Pune also exists at ID 5."
+    },
+    {
+      label: "HackerRank Station 6 (Starts w/ Vowel)",
+      sql: "SELECT DISTINCT CITY FROM STATION\nWHERE CITY LIKE 'A%' OR CITY LIKE 'E%' OR CITY LIKE 'I%' OR CITY LIKE 'O%' OR CITY LIKE 'U%';",
+      note: "Matches Agra, Udaipur, and Ooty."
+    },
+    {
+      label: "HackerRank Station 10 (Doesn't End w/ Vowel)",
+      sql: "SELECT DISTINCT CITY FROM STATION\nWHERE NOT (CITY LIKE '%A' OR CITY LIKE '%E' OR CITY LIKE '%I' OR CITY LIKE '%O' OR CITY LIKE '%U');",
+      note: "Udaipur ends in 'r' — the only city here not ending in a vowel!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Use `NOT LIKE` to exclude a pattern cleanly.
+- Use `ESCAPE 'char'` whenever you need SQL to search for literal `%` or `_` characters in text.
+- Parenthesize `(CITY LIKE 'A%' OR ...)` before applying `WHERE NOT (...)` so `NOT` negates the entire vowel list!

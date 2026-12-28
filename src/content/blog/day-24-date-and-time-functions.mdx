@@ -1,0 +1,141 @@
+---
+title: "Day 24: Date & Time Functions — Extracting, Comparing & Shifting Dates"
+description: "Work with today's timestamp (CURDATE, NOW), inspect weekdays and parts (DAYNAME, MONTH, YEAR, DAY, EXTRACT, LAST_DAY), and compute date arithmetic (DATEDIFF, DATE_ADD, DATE_SUB)."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "date-functions", "curdate", "now", "datediff", "date-add"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "9 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 24
+---
+
+Think about ordering food online or joining a company: the app timestamps your order (**`NOW()`**), prints **"Arriving Wednesday"** (**`DAYNAME()`**), knows February ends on the 28th or 29th (**`LAST_DAY()`**), calculates employee tenure (**`YEAR()`** & **`DATEDIFF()`**), and computes coupon expiry 30 days from today (**`DATE_ADD()`**)!
+
+---
+
+## 1. Current Timestamps & Parts Extraction
+
+<ConceptCards
+  title="Essential Date Inspection Functions"
+  subtitle="Click each function card to see its exact syntax and real example output."
+  cards={[
+    {
+      term: "CURDATE() & NOW()",
+      badge: "Live Clock",
+      summary: "CURDATE() (or CURRENT_DATE()) gives today's date; NOW() adds HH:MM:SS timestamp.",
+      example: "CURDATE() -> '2026-12-24' | NOW() -> '2026-12-24 14:30:05'"
+    },
+    {
+      term: "DAYNAME(), YEAR(), MONTH(), DAY()",
+      badge: "Calendar Parts",
+      summary: "Pull weekday names ('Wednesday') or numbers: month (1-12), year (4 digits), day (1-31).",
+      example: "SELECT first_name, 2022 - YEAR(hire_date) AS exp FROM employee;"
+    },
+    {
+      term: "LAST_DAY(date)",
+      badge: "Payroll Month-End",
+      summary: "Finds the exact last date of any date's month (28/29/30/31 handled automatically!).",
+      example: "LAST_DAY('2022-04-21') -> '2022-04-30' | LAST_DAY('2020-02-10') -> '2020-02-29'"
+    },
+    {
+      term: "DATEDIFF(end_date, start_date)",
+      badge: "Elapsed Days",
+      summary: "Note: MySQL DATEDIFF takes 2 dates (end first, start second) and returns days between them.",
+      example: "DATEDIFF('2020-08-15', '2020-02-14') -> 183 days"
+    }
+  ]}
+/>
+
+### Extracting Parts with `EXTRACT(part FROM date)` (MySQL Syntax)
+Want year, month, and day side by side? MySQL supports `EXTRACT`:
+```sql
+SELECT
+  EXTRACT(YEAR  FROM hire_date) AS yr,
+  EXTRACT(MONTH FROM hire_date) AS mo,
+  EXTRACT(DAY   FROM hire_date) AS dy
+FROM employee;
+```
+
+---
+
+## 2. Shifting Time Forward & Backward (`DATE_ADD` / `DATE_SUB` in MySQL)
+
+In MySQL, use **`INTERVAL value unit`** to add or subtract days, years, seconds, or compound intervals without worrying about month-end rollovers:
+
+```sql
+-- Roll over New Year cleanly:
+SELECT DATE_ADD('2020-12-31', INTERVAL 1 DAY);          -- '2021-01-01'
+SELECT DATE_ADD('2020-12-31', INTERVAL 2 YEAR);         -- '2022-12-31'
+SELECT DATE_ADD('2020-12-31 10:00:00', INTERVAL 10 SECOND); -- '2020-12-31 10:00:10'
+
+-- Compound intervals:
+SELECT DATE_ADD('2020-12-31 10:00:00', INTERVAL '1:1' MINUTE_SECOND); -- '2020-12-31 10:01:01'
+SELECT DATE_ADD('2020-12-31 10:00:00', INTERVAL '-1 5' DAY_HOUR);     -- '2020-12-30 05:00:00'
+
+-- Subtracting intervals:
+SELECT DATE_SUB('2018-12-31', INTERVAL 1 DAY);          -- '2018-12-30'
+```
+
+<Callout type="note" title="MySQL vs SQLite Syntax in the Live Lab Below">
+  Our browser sandbox runs <strong>SQLite</strong> with custom MySQL helpers pre-loaded (<code>CURDATE()</code>, <code>NOW()</code>, <code>DAYNAME()</code>, <code>MONTH()</code>, <code>YEAR()</code>, <code>DAY()</code>, <code>LAST_DAY()</code>, and 2-arg <code>DATEDIFF()</code> all work out of the box!). For <code>DATE_ADD</code>/<code>DATE_SUB</code>/<code>EXTRACT</code>, SQLite uses modifier strings like <code>DATE('2020-12-31', '+1 day')</code> and <code>DATETIME('2020-12-31 10:00:00', '-1 day', '-5 hours')</code> — try both in Preset 4!
+</Callout>
+
+---
+
+## 3. Try Real Date Calculations Live
+
+<SqlTryIt
+  title="Interactive Lab — Date Parts, Tenure, LAST_DAY & DATEDIFF"
+  description="Test live CURDATE/NOW, weekday names, employee experience tenure, leap-year LAST_DAY, DATEDIFF, and date shifting."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  hire_date TEXT
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', '2021-01-22'),
+  (2, 'tom',   '2020-09-22'),
+  (3, 'mike',  '2021-06-30'),
+  (4, 'andy',  '2021-02-27'),
+  (5, 'anjel', '2019-09-26'),
+  (6, 'ram',   '2018-12-26'),
+  (7, 'rohan', '2021-02-09'),
+  (8, 'john',  '2021-02-09');
+  `}
+  initialSql={`SELECT\n  CURDATE() AS today,\n  NOW() AS right_now,\n  DAYNAME('2021-04-21') AS april_21_day,\n  LAST_DAY('2022-04-21') AS april_end,\n  DATEDIFF('2020-08-15', '2020-02-14') AS feb_to_aug_days;`}
+  presets={[
+    {
+      label: "Clock, DAYNAME, LAST_DAY & DATEDIFF",
+      sql: "SELECT\n  CURDATE() AS today,\n  NOW() AS current_timestamp,\n  DAYNAME(CURDATE()) AS today_weekday,\n  LAST_DAY(NOW()) AS end_of_month,\n  DATEDIFF('2020-08-15', '2020-02-14') AS days_183;",
+      note: "Runs our built-in MySQL-compatible date helpers directly in your browser."
+    },
+    {
+      label: "Tenure >= 2 Years (As of 2022)",
+      sql: "SELECT first_name, hire_date, (2022 - YEAR(hire_date)) AS exp_years\nFROM employee\nWHERE (2022 - YEAR(hire_date)) >= 2;",
+      note: "Finds Tom (2), Anjel (3), and Ram (4)."
+    },
+    {
+      label: "Total Days Worked Since Hire",
+      sql: "SELECT first_name, hire_date,\n  YEAR(hire_date) AS yr,\n  MONTH(hire_date) AS mo,\n  DAY(hire_date) AS dy,\n  DATEDIFF(NOW(), hire_date) AS days_worked\nFROM employee;",
+      note: "Breaks each hire_date into yr/mo/dy and calculates total elapsed days."
+    },
+    {
+      label: "Shift Dates (SQLite Equivalent of DATE_ADD/SUB)",
+      sql: "SELECT\n  DATE('2020-12-31', '+1 day') AS add_1_day,\n  DATE('2020-12-31', '+2 years') AS add_2_years,\n  DATETIME('2020-12-31 10:00:00', '+10 seconds') AS add_10_sec,\n  DATETIME('2020-12-31 10:00:00', '-1 day', '-5 hours') AS compound_shift,\n  DATE('2018-12-31', '-1 day') AS sub_1_day;",
+      note: "Shows the exact rollover outputs corresponding to MySQL DATE_ADD & DATE_SUB!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `CURDATE()` returns the date; `NOW()` adds hours, minutes, and seconds.
+- `YEAR()`, `MONTH()`, `DAY()`, and `DAYNAME()` pull calendar components cleanly; `LAST_DAY()` gives month-end dates.
+- MySQL `DATEDIFF(end_date, start_date)` returns integer day counts (`end - start`).
+- `DATE_ADD` and `DATE_SUB` shift dates safely across month boundaries and leap years.

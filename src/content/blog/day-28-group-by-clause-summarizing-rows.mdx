@@ -1,0 +1,132 @@
+---
+title: "Day 28: GROUP BY Clause — Summarizing Rows by Category"
+description: "Split tables into department, salary, or hiring-year buckets with GROUP BY, combine WHERE + aggregates + ORDER BY, and count group sizes effortlessly."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "group-by", "aggregation", "order-by", "analytics"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 5
+moduleTitle: "Grouping, Having & Analytical Query Clauses"
+lessonNumber: 28
+---
+
+Imagine organizing all 500 songs in your Spotify library not into one giant pile, but into **playlists by artist** — and instantly seeing *"Arijit Singh: 18 songs"*, *"Coldplay: 12 songs"*, *"AP Dhillon: 7 songs"*.
+
+That is literally SQL's **`GROUP BY`** clause! Instead of returning one grand company total (like Day 27), **`GROUP BY`** puts rows into separate buckets first and then calculates `COUNT`, `SUM`, `AVG`, `MIN`, or `MAX` **once per bucket**.
+
+---
+
+## 1. Real-Life Analogy: Sorting Laundry Into Colored Baskets
+
+<MermaidBlock
+  chart={`flowchart TD
+    T["8 Employee Rows"] --> W["1. WHERE (Optional row filter, e.g., dept_id > 20)"]
+    W --> G["2. GROUP BY dept_id (Put rows into dept buckets)"]
+    G --> D20["Dept 20 (rohan 84.2k, john 124.2k) -> AVG: 104,200"]
+    G --> D40["Dept 40 (anjel 42.2k, ram 64.2k) -> AVG: 53,200"]
+    G --> D50["Dept 50 (mike 98.2k) -> AVG: 98,200"]
+    G --> D70["Dept 70 (tom 84.2k) -> AVG: 84,200"]
+    G --> D80["Dept 80 (kelly 78k, andy 42.2k) -> AVG: 60,100"]
+    style T fill:#6366f1,color:#fff
+    style G fill:#0891b2,color:#fff`}
+  caption="How SQL groups 8 individual rows into 5 department summary rows using GROUP BY dept_id."
+/>
+
+Notice the golden rule:
+**Any non-aggregated column sitting in `SELECT` must belong to `GROUP BY`**! You wouldn't ask for `"each department's average salary"` and also ask for a single `"first_name"` when 2 different people work in that department!
+
+---
+
+## 2. Core `GROUP BY` Scenarios You'll Use Every Day
+
+1. **Average & minimum salary per department:**
+   ```sql
+   SELECT dept_id, COUNT(*) AS staff, MIN(salary) AS min_pay, AVG(salary) AS avg_pay
+   FROM employee
+   GROUP BY dept_id;
+   ```
+2. **Grouping by multiple columns (unique combinations):**
+   `SELECT dept_id, salary FROM employee GROUP BY dept_id, salary;` — creates one row per unique `(dept_id, salary)` pair (all 8 combinations in our table are unique!).
+3. **Filter rows BEFORE grouping using `WHERE`:**
+   ```sql
+   -- Exclude Sales (dept 20) first, then count & find lowest pay per remaining dept:
+   SELECT dept_id, COUNT(*) AS staff, MIN(salary) AS lowest_pay
+   FROM employee
+   WHERE dept_id != 20
+   GROUP BY dept_id;
+   ```
+4. **Group by a calculated function — Hiring Year Cohort!**
+   ```sql
+   SELECT YEAR(hire_date) AS hire_year, COUNT(*) AS hires
+   FROM employee
+   GROUP BY YEAR(hire_date);
+   -- 2021: 5 | 2020: 1 | 2019: 1 | 2018: 1
+   ```
+5. **Sort grouped results with `ORDER BY`:**
+   ```sql
+   SELECT dept_id, COUNT(emp_id) AS c
+   FROM employee
+   GROUP BY dept_id
+   ORDER BY c DESC;
+   ```
+
+---
+
+## 3. Run Every `GROUP BY` Query Live
+
+<SqlTryIt
+  title="Interactive Lab — GROUP BY Buckets, WHERE Pre-Filtering & Hiring Cohorts"
+  description="Inspect department stats, test multi-column GROUP BY, exclude departments with WHERE, and count hires per year."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  hire_date TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis',  '2021-01-22', 78000, 80),
+  (2, 'tom',   'taylor', '2020-09-22', 84200, 70),
+  (3, 'mike',  'whalen', '2021-06-30', 98200, 50),
+  (4, 'andy',  'lumb',   '2021-02-27', 42200, 80),
+  (5, 'anjel', 'nair',   '2019-09-26', 42200, 40),
+  (6, 'ram',   'kumar',  '2018-12-26', 64200, 40),
+  (7, 'rohan', 'sharma', '2021-02-09', 84200, 20),
+  (8, 'john',  'king',   '2021-02-09', 124200, 20);
+  `}
+  initialSql={`SELECT\n  dept_id,\n  COUNT(*)    AS headcount,\n  MIN(salary) AS min_salary,\n  AVG(salary) AS avg_salary\nFROM employee\nGROUP BY dept_id\nORDER BY dept_id;`}
+  presets={[
+    {
+      label: "Dept Headcount Sorted Desc",
+      sql: "SELECT dept_id, COUNT(emp_id) AS c\nFROM employee\nGROUP BY dept_id\nORDER BY c DESC;",
+      note: "Departments 20, 40, and 80 tie at 2 employees each; 50 and 70 have 1."
+    },
+    {
+      label: "Hires Per Year (YEAR cohort)",
+      sql: "SELECT YEAR(hire_date) AS hire_year, COUNT(*) AS hired_count\nFROM employee\nGROUP BY YEAR(hire_date)\nORDER BY hire_year DESC;",
+      note: "2021 leads with 5 hires, followed by 1 each in 2020, 2019, and 2018."
+    },
+    {
+      label: "Exclude Sales (WHERE != 20)",
+      sql: "SELECT dept_id, COUNT(*) AS headcount, MIN(salary) AS min_sal, SUM(salary) AS total_sal\nFROM employee\nWHERE dept_id != 20\nGROUP BY dept_id;",
+      note: "WHERE removes dept 20 rows before GROUP BY computes totals."
+    },
+    {
+      label: "Unique (dept_id, salary) Pairs",
+      sql: "SELECT dept_id, salary\nFROM employee\nGROUP BY dept_id, salary;",
+      note: "Groups by the combination of dept_id and salary (8 unique pairs)."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `GROUP BY` runs **after** `WHERE` and turns rows with matching keys into summary buckets.
+- Always put **`ORDER BY` after `GROUP BY`** when sorting final buckets.
+- Next up (**Day 29**): What happens if you try filtering *after* grouping (like *"show only departments whose average salary exceeds `60,000`"* )? `WHERE` breaks on aggregates — that's why **`HAVING`** exists!

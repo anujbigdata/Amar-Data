@@ -1,0 +1,124 @@
+---
+title: "Day 38: Copying Tables & Data — SELECT INTO vs INSERT INTO SELECT"
+description: "Create fast table backups or empty schema clones using SELECT INTO / CREATE TABLE AS SELECT (WHERE 1=0), and append filtered rows cleanly using INSERT INTO SELECT."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "select-into", "insert-into-select", "backup-tables"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 7
+moduleTitle: "Advanced Querying — Sorting, Sets, Windows & Table Copying"
+lessonNumber: 38
+---
+
+Think about end-of-semester records in college:
+- Scenario A: Before editing fee records, the admin wants to **spin up a brand-new backup table** (`StudentsBackup2026`) holding a snapshot of this year's students.
+- Scenario B: Another department has an **already-existing archive table** (`Alumni`), and just wants to **append** graduating Final-Year students into it without deleting anyone currently in `Alumni`!
+
+Those are two completely different SQL patterns: **`SELECT INTO`** (create new table from query) vs **`INSERT INTO ... SELECT`** (insert into an already-existing table)!
+
+---
+
+## 1. `SELECT INTO`: Create a New Table From Any Query
+
+In **SQL Server** and **MS Access**, **`SELECT INTO`** builds a brand-new table automatically and fills it with your query's rows:
+```sql
+-- Full backup copy of Customers:
+SELECT * INTO CustomersBackup2026 FROM Customers;
+
+-- Filtered subset (only Bengaluru customers):
+SELECT CustomerName, City INTO BengaluruCustomers
+FROM Customers
+WHERE City = 'Bengaluru';
+
+-- Joined data saved into a brand-new reporting table:
+SELECT c.CustomerName, o.OrderID
+INTO CustomerOrdersSnapshot
+FROM Customers c
+LEFT JOIN Orders o ON c.CustomerID = o.CustomerID;
+```
+
+### The Clever Empty-Schema Clone Trick (`WHERE 1 = 0`)
+Want to copy **ONLY column names & data types** of a giant table with **zero rows** inside? Add a condition that is always false!
+```sql
+SELECT * INTO empty_clone FROM Customers WHERE 1 = 0;
+```
+
+<Callout type="warning" title="Two Important Things to Know About SELECT INTO">
+  1. Primary Keys, indexes, and <code>NOT NULL</code> constraints are <strong>NOT copied automatically</strong>—you only get the columns and data.<br />
+  2. While SQL Server uses <code>SELECT * INTO new_tbl FROM old_tbl</code>, <strong>SQLite, PostgreSQL, and MySQL</strong> use standard <strong><code>CREATE TABLE new_tbl AS SELECT * FROM old_tbl;</code></strong>!
+</Callout>
+
+---
+
+## 2. `INSERT INTO SELECT`: Copy Into an *Existing* Table
+
+Unlike `SELECT INTO`, **`INSERT INTO ... SELECT`** requires that `target_table` **already exists**, leaving all existing rows inside `target_table` completely untouched:
+
+```sql
+-- Copy matching columns from suppliers into existing customers table:
+INSERT INTO customers (customer_name, city, country)
+SELECT supplier_name, city, country
+FROM suppliers
+WHERE country = 'India';
+```
+*(Notice: When omitting column names `INSERT INTO target SELECT * FROM source`, both tables must have the **exact same number, order, and types** of columns! If you specify only 3 columns like `(customer_name, city, country)`, the unmentioned columns automatically fill with `NULL` or their `DEFAULT`.)*
+
+---
+
+## 3. Try Table Cloning & Appending Live
+
+Our live lab runs multi-statement **`CREATE TABLE ... AS SELECT ...`**, **`WHERE 1 = 0`**, and **`INSERT INTO ... SELECT ...`** cleanly in your browser!
+
+<SqlTryIt
+  title="Interactive Lab — Table Cloning & INSERT INTO SELECT"
+  description="Clone filtered tables with CREATE TABLE AS SELECT (SELECT INTO equivalent), create an empty 0-row copy with WHERE 1=0, and append rows via INSERT INTO SELECT."
+  setupSql={`
+CREATE TABLE customers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT,
+  city TEXT,
+  phone TEXT
+);
+INSERT INTO customers (name, city, phone) VALUES
+  ('Ananya', 'Bengaluru', '9876500001'),
+  ('Kabir',  'Mumbai',    '9876500002');
+
+CREATE TABLE suppliers (
+  s_id INTEGER PRIMARY KEY,
+  s_name TEXT,
+  city TEXT,
+  tier TEXT
+);
+INSERT INTO suppliers VALUES
+  (101, 'Sahyadri Foods', 'Mumbai', 'Gold'),
+  (102, 'Deccan Roasts',  'Pune',   'Silver');
+  `}
+  initialSql={`CREATE TABLE mumbai_backup AS\nSELECT id, name, city FROM customers WHERE city = 'Mumbai';\n\nSELECT * FROM mumbai_backup;`}
+  presets={[
+    {
+      label: "Empty Schema Clone (WHERE 1 = 0)",
+      sql: "CREATE TABLE empty_customers AS\nSELECT * FROM customers WHERE 1 = 0;\n\nSELECT COUNT(*) AS row_count FROM empty_customers;",
+      note: "Creates the empty schema copy cleanly — row_count is 0!"
+    },
+    {
+      label: "INSERT INTO SELECT (Append Mumbai Suppliers)",
+      sql: "INSERT INTO customers (name, city)\nSELECT s_name, city FROM suppliers WHERE city = 'Mumbai';\n\nSELECT * FROM customers;",
+      note: "Appends Sahyadri Foods without touching Ananya or Kabir; omitted phone defaults to NULL!"
+    },
+    {
+      label: "Snapshot Backup Table",
+      sql: "CREATE TABLE suppliers_snapshot AS\nSELECT * FROM suppliers;\n\nSELECT * FROM suppliers_snapshot;",
+      note: "Notice SQL Server writes this as: SELECT * INTO suppliers_snapshot FROM suppliers;"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- **`SELECT INTO`** (SQL Server/Access) / **`CREATE TABLE ... AS SELECT`** (MySQL/Postgres/SQLite) **creates a new table**; **`INSERT INTO ... SELECT`** inserts into an **already-existing table** without removing existing rows.
+- Add **`WHERE 1 = 0`** to clone an empty table schema cleanly.
+- Specifying target columns in `INSERT INTO table (c1, c2) SELECT ...` skips unneeded columns safely (setting them to `NULL` or `DEFAULT`).

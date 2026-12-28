@@ -1,0 +1,78 @@
+{
+  "title": "Day 31: Subqueries — Single-Row, Multi-Row (IN/ANY/ALL/EXISTS) & Correlated",
+  "description": "Nest SQL queries inside WHERE and DML/DDL commands, fix multi-row Error 1242 with IN/ANY/ALL, avoid the NOT IN NULL trap, and trace correlated subqueries.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 6,
+  "moduleTitle": "Subqueries & Multi-Table Joins",
+  "lessonNumber": 31,
+  "lessonSlug": "day-31-subqueries-single-multi-correlated",
+  "questions": [
+    {
+      "id": "d31-q1",
+      "question": "What causes MySQL **Error 1242: Subquery returns more than 1 row** in `WHERE dept_id = (SELECT dept_id FROM department WHERE dept_name LIKE 's%');`?",
+      "options": [
+        "The equality operator `=` can only compare against **one scalar value**, while `'s%'` matched multiple departments (`sales` AND `shipping`) — replace `=` with **`IN`**",
+        "`LIKE` cannot appear inside parentheses",
+        "`dept_id` has no Primary Key",
+        "The outer table cannot be `employee`"
+      ],
+      "correctIndex": 0,
+      "explanation": "When an inner query returns **1 row, 1 column**, use `=`, `<`, or `>`. As soon as it can return **2+ rows**, `=` crashes with Error 1242 — switch to **`IN`**, `ANY`, or `ALL`!"
+    },
+    {
+      "id": "d31-q2",
+      "question": "Why MUST you include `WHERE dept_id IS NOT NULL` inside `SELECT dept_id FROM department WHERE dept_id NOT IN (SELECT dept_id FROM employee WHERE dept_id IS NOT NULL);`?",
+      "options": [
+        "To sort department IDs ascending",
+        "Because if the inner list contains even a **single `NULL`**, SQL's three-valued logic evaluates `dept_id != NULL` as UNKNOWN and **`NOT IN` returns zero rows**!",
+        "Otherwise `NOT IN` deletes unassigned rows",
+        "`NULL` makes `department` read-only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Remember SQL's sneaky trap: `20 NOT IN (40, NULL)` means `20 != 40 AND 20 != NULL` -> `TRUE AND UNKNOWN` -> `UNKNOWN`, silently wiping out every result! Filtering `IS NOT NULL` inside the subquery protects `NOT IN` completely."
+    },
+    {
+      "id": "d31-q3",
+      "question": "Suppose department 24 has salaries `[45000, 60000, 80000]`. How do `salary > ANY (...)` and `salary > ALL (...)` differ?",
+      "options": [
+        "`> ANY` requires beating the **minimum** (`> 45000`); `> ALL` requires beating the **maximum** (`> 80000`)",
+        "`> ANY` beats the maximum and `> ALL` beats the minimum",
+        "Both check equality only",
+        "`> ALL` ignores `WHERE` clauses"
+      ],
+      "correctIndex": 0,
+      "explanation": "To earn more than *any* person in dept 24, you just need to beat the lowest salary (`45000`). To earn more than *all* people in dept 24, you must exceed the highest salary (`80000`)!"
+    },
+    {
+      "id": "d31-q4",
+      "question": "What makes a **Correlated Subquery** (`WHERE e1.salary > (SELECT AVG(e2.salary) FROM employee e2 WHERE e2.dept_id = e1.dept_id)`) fundamentally different from a normal subquery?",
+      "options": [
+        "A normal subquery runs **once** before the outer query; a correlated subquery references the outer alias (`e1.dept_id`) and re-evaluates **once for every row** processed by the outer query",
+        "A correlated subquery can never use `AVG()`",
+        "A normal subquery must always appear inside `FROM`",
+        "Correlated subqueries require `JOIN` syntax"
+      ],
+      "correctIndex": 0,
+      "explanation": "When the inner query reads `e1.dept_id` from the outer row `e1`, it computes each employee's *own* department average dynamically row-by-row."
+    },
+    {
+      "id": "d31-q5",
+      "question": "When checking if any rows exist inside a subquery, what does **`EXISTS (SELECT * FROM employee WHERE dept_id = 30)`** return?",
+      "options": [
+        "The count of rows in dept 30",
+        "**`TRUE`** if the inner query finds **at least one** matching row (and `FALSE` if empty)",
+        "Only the `emp_id` column",
+        "`NULL` if more than 1 row exists"
+      ],
+      "correctIndex": 1,
+      "explanation": "`EXISTS` stops as soon as the subquery finds a single matching row and returns `TRUE`, keeping all outer rows (or returning 0 rows if the subquery comes back empty)."
+    }
+  ]
+}

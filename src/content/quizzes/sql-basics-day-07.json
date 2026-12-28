@@ -1,0 +1,78 @@
+{
+  "title": "Day 7: Creating Tables, Primary Keys & ALTER TABLE (ADD, DROP, MODIFY)",
+  "description": "Create databases and tables, inspect schema definitions with DESCRIBE, define primary keys in two ways, and alter columns with ADD, DROP, and MODIFY.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 2,
+  "moduleTitle": "SQL Building Blocks, Keys & Table Operations",
+  "lessonNumber": 7,
+  "lessonSlug": "day-07-create-table-primary-key-alter",
+  "questions": [
+    {
+      "id": "d7-q1",
+      "question": "Which command displays the schema details (Field, Type, Null, Key, Default, Extra) of the `student` table in MySQL?",
+      "options": [
+        "`SELECT * FROM student;`",
+        "`DESCRIBE student;`",
+        "`SHOW DATABASES;`",
+        "`ALTER TABLE student;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`DESCRIBE student;` prints the column-by-column schema metadata (`Field`, `Type`, `Null`, `Key`, `Default`, and `Extra`), letting you verify data types, nullability, primary keys (`PRI`), and defaults."
+    },
+    {
+      "id": "d7-q2",
+      "question": "What are the two valid ways to define a single-column `PRIMARY KEY` inside `CREATE TABLE`?",
+      "options": [
+        "Only with `ALTER TABLE`, never inside `CREATE TABLE`",
+        "Column-level (`s_id TINYINT PRIMARY KEY`) or table-level (`PRIMARY KEY (s_id)`)",
+        "Using `UNIQUE NULL` or `DEFAULT 0`",
+        "Using `CHECK (s_id)` or `DESCRIBE s_id`"
+      ],
+      "correctIndex": 1,
+      "explanation": "You can attach `PRIMARY KEY` directly next to the column definition (Method 1: column-level) or declare `PRIMARY KEY (s_id)` as a separate constraint at the bottom of `CREATE TABLE` (Method 2: table-level)."
+    },
+    {
+      "id": "d7-q3",
+      "question": "After running `CREATE TABLE student (s_id TINYINT PRIMARY KEY, name VARCHAR(10) NOT NULL, age TINYINT, grade DECIMAL(4,2) DEFAULT 0.0);`, what does `Null = NO` mean for `s_id` and `name`?",
+      "options": [
+        "Both columns accept empty values",
+        "Neither column can be left NULL when inserting a row",
+        "Both columns automatically default to 0.0",
+        "Both columns are dropped after inserting"
+      ],
+      "correctIndex": 1,
+      "explanation": "`PRIMARY KEY` on `s_id` and `NOT NULL` on `name` forbid missing values, so `DESCRIBE student;` reports `Null = NO` for both. Meanwhile `age` and `grade` show `Null = YES` because they allow NULL."
+    },
+    {
+      "id": "d7-q4",
+      "question": "Which `ALTER TABLE` statement changes the `age` column in `student` to data type `SMALLINT` and enforces `NOT NULL`?",
+      "options": [
+        "`ALTER TABLE student ADD age SMALLINT NOT NULL;`",
+        "`ALTER TABLE student DROP age;`",
+        "`ALTER TABLE student MODIFY age SMALLINT NOT NULL;`",
+        "`UPDATE student SET age = SMALLINT NOT NULL;`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`ALTER TABLE <table> MODIFY <column> <data-type> <constraint>` updates an existing column's data type and constraints. `ADD` inserts a new column, and `DROP` removes a column."
+    },
+    {
+      "id": "d7-q5",
+      "question": "Which query removes the `contact_num` column completely from the `student` table?",
+      "options": [
+        "`DELETE FROM student WHERE contact_num;`",
+        "`ALTER TABLE student DROP contact_num;`",
+        "`DROP TABLE student contact_num;`",
+        "`ALTER TABLE student MODIFY contact_num NULL;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`ALTER TABLE student DROP contact_num;` deletes the column definition and its values from the table structure. `DELETE FROM` deletes rows, not columns."
+    }
+  ]
+}

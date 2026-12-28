@@ -1,0 +1,210 @@
+---
+title: "Day 9: Candidate, Alternate, Composite Primary Keys & Foreign Keys"
+description: "Differentiate Candidate, Primary, Alternate, and Composite Primary Keys, and enforce referential integrity between parent and child tables using Foreign Keys."
+pubDate: "2026-12-22"
+author: "Anuj Singh"
+tags: ["sql-basics", "keys", "composite-key", "foreign-key", "referential-integrity"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 2
+moduleTitle: "SQL Building Blocks, Keys & Table Operations"
+lessonNumber: 9
+---
+
+Understanding keys is the backbone of relational database design. Today we cover **Candidate Keys**, **Alternate Keys**, **Composite Primary Keys**, and **Foreign Keys**.
+
+## Candidate Key, Primary Key & Alternate Key
+
+A **Candidate Key** is any column (or set of columns) that can uniquely identify every record in a table and therefore qualifies to serve as the primary key.
+
+Consider `student_table`:
+
+| s_id | name | age | grade | email_id | ssn |
+| --- | --- | --- | --- | --- | --- |
+| 1 | JOHN | 21 | 72 | john@gmail.com | 123478 |
+| 2 | MIKE | 20 | 68 | mike@yahoo.com | 124563 |
+| 3 | KATE | 22 | 86 | kate@gmail.com | 145678 |
+| 4 | ANDY | 21 | 94 | andy@gmail.com | 167982 |
+
+Here `s_id`, `email_id`, and `ssn` all uniquely identify each student—so all three are **Candidate Keys**.
+
+Candidate keys split into two groups:
+- **Primary Key:** The single candidate key chosen as the main row identifier (`s_id`).
+- **Alternate (Secondary) Keys:** The remaining candidate keys not chosen as primary (`email_id` and `ssn`).
+
+---
+
+## Simple vs. Composite Primary Key
+
+- **Simple Primary Key:** Uses **one column** alone to uniquely identify rows (e.g., `s_id`).
+- **Composite Primary Key:** Combines **two or more columns** when no single column alone is unique (e.g., `(s_id, name)` if two rows share `s_id = 4` for `ANDY` and `KATE`).
+
+### Creating a Composite Primary Key in `CREATE TABLE`
+
+```sql
+CREATE TABLE student (
+  s_id INT,
+  name VARCHAR(45),
+  age INT,
+  grade INT,
+  PRIMARY KEY (s_id, name)
+);
+
+DESCRIBE student;
+```
+
+In `DESCRIBE student;`, **both** `s_id` and `name` display `Key = PRI` and `Null = NO`.
+
+Let us test inserts against `PRIMARY KEY (s_id, name)`:
+
+```sql
+INSERT INTO student (s_id, name, age, grade) VALUES (1, 'JOHN', 21, 72);
+INSERT INTO student (s_id, name, age, grade) VALUES (4, 'ANDY', 21, 94);
+INSERT INTO student (s_id, name, age, grade) VALUES (4, 'KATE', 23, 65); -- Succeeds!
+
+-- Duplicate pair (1, 'JOHN') fails:
+INSERT INTO student (s_id, name, age, grade) VALUES (1, 'JOHN', 21, 72);
+-- Error Code: 1062. Duplicate entry '1-JOHN' for key 'student.PRIMARY'
+
+-- Same s_id (1) with different name ('ANDY') succeeds:
+INSERT INTO student (s_id, name, age, grade) VALUES (1, 'ANDY', 21, 72);
+```
+
+<ConstraintSimulator
+  title="Interactive Composite & Foreign Key Lab"
+  subtitle="Test how Composite Primary Keys check BOTH columns together, and how Foreign Keys protect links between courses and student."
+  columns={["s_id", "name", "age", "c_id (FK -> courses)"]}
+  initialRows={[
+    ["1", "JOHN", "21", "1J"],
+    ["4", "ANDY", "21", "4PFS"],
+    ["4", "KATE", "23", "2P"]
+  ]}
+  actions={[
+    {
+      id: "composite-pass",
+      label: "Same s_id=1, New Name ('ANDY')",
+      sqlCommand: "INSERT INTO student (s_id, name, age, c_id) VALUES (1, 'ANDY', 21, '1J');",
+      allowed: true,
+      outputMessage: "Query OK — Pair (1, 'ANDY') is unique!",
+      explanation: "With PRIMARY KEY (s_id, name), duplicates are checked on the combined pair—so (1, 'ANDY') succeeds even though (1, 'JOHN') exists.",
+      resultingRows: [
+        ["1", "JOHN", "21", "1J"],
+        ["1", "ANDY", "21", "1J"],
+        ["4", "ANDY", "21", "4PFS"],
+        ["4", "KATE", "23", "2P"]
+      ]
+    },
+    {
+      id: "composite-fail",
+      label: "Duplicate Pair (1, 'JOHN')",
+      sqlCommand: "INSERT INTO student (s_id, name, age, c_id) VALUES (1, 'JOHN', 21, '1J');",
+      allowed: false,
+      outputMessage: "ERROR 1062: Duplicate entry '1-JOHN' for key 'student.PRIMARY'",
+      explanation: "Because (1, 'JOHN') already exists in the table, the composite primary key rejects it."
+    },
+    {
+      id: "fk-fail",
+      label: "Invalid Foreign Key (c_id='99X')",
+      sqlCommand: "INSERT INTO student (s_id, name, age, c_id) VALUES (5, 'RIYA', 20, '99X');",
+      allowed: false,
+      outputMessage: "ERROR 1452: Cannot add or update a child row: foreign key constraint fails",
+      explanation: "Course '99X' does not exist in the parent courses table, so referential integrity blocks the insert!"
+    }
+  ]}
+/>
+
+### Adding & Dropping a Composite Primary Key with `ALTER TABLE`
+
+```sql
+-- Drop existing primary key
+ALTER TABLE student DROP PRIMARY KEY;
+
+-- Add composite primary key on an existing table
+ALTER TABLE student ADD PRIMARY KEY (s_id, name);
+```
+
+---
+
+## Foreign Keys & Referential Integrity
+
+A **Foreign Key** links one or more columns in a **child table** to the **Primary Key** in a **parent (referenced) table**, maintaining **referential integrity**.
+
+Consider `courses` (**parent table**) and `student` (**child table**):
+
+```sql
+-- 1. Create the parent table FIRST
+CREATE TABLE courses (
+  c_id VARCHAR(5) PRIMARY KEY,
+  name VARCHAR(25),
+  rating DECIMAL(3,1)
+);
+
+-- 2. Create the child table referencing courses(c_id)
+CREATE TABLE student (
+  s_id TINYINT PRIMARY KEY,
+  name VARCHAR(10),
+  age TINYINT,
+  grade DECIMAL(4,2),
+  c_id VARCHAR(5),
+  FOREIGN KEY (c_id) REFERENCES courses(c_id)
+);
+```
+
+When you inspect `DESCRIBE student;`, `c_id` displays `Key = MUL` (**multiple**—meaning multiple students can reference the same `c_id` in `courses`).
+
+<Callout type="info" title="Referential Integrity Check">
+  Because <code>c_id</code> references <code>courses(c_id)</code>, attempting to insert a student with a <code>c_id</code> that does not exist in <code>courses</code> fails with a foreign key constraint error.
+</Callout>
+
+### Adding & Dropping a Named Foreign Key via `ALTER TABLE`
+
+```sql
+-- Give the foreign key an explicit constraint name (`cIdFk`)
+ALTER TABLE student
+ADD CONSTRAINT cIdFk FOREIGN KEY (c_id)
+REFERENCES courses(c_id);
+
+-- Drop it later using the constraint name (not the column name!)
+ALTER TABLE student DROP FOREIGN KEY cIdFk;
+
+-- Or add an unnamed foreign key constraint via ALTER TABLE
+ALTER TABLE student
+ADD FOREIGN KEY (c_id) REFERENCES courses(c_id);
+```
+
+<Callout type="warning" title="Common Error 1091">
+  Running <code>ALTER TABLE student DROP FOREIGN KEY c_id;</code> fails with <code>Error Code: 1091. Can't DROP 'c_id'</code> if <code>c_id</code> is the column name rather than the constraint name shown in <code>SHOW CREATE TABLE student;</code>.
+</Callout>
+
+<SqlTryIt
+  title="Try It Live: Foreign Key Enforcement in Action"
+  description="PRAGMA foreign_keys = ON enables strict referential integrity in SQLite. Try inserting with valid course '2P' vs invalid course '99X'!"
+  setupSql={`PRAGMA foreign_keys = ON;
+  CREATE TABLE courses (
+    c_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    rating REAL
+  );
+  CREATE TABLE student (
+    s_id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    c_id TEXT REFERENCES courses(c_id)
+  );
+  INSERT INTO courses VALUES
+    ('1J', 'Java', 4.6),
+    ('2P', 'Python', 4.8),
+    ('4PFS', 'Python Full Stack', 4.9);
+  INSERT INTO student VALUES
+    (1, 'JOHN', '1J'),
+    (2, 'MIKE', '1J'),
+    (3, 'KATE', '2P');`}
+  initialSql={`SELECT s.s_id, s.name, c.name AS course_name, c.rating
+FROM student s
+JOIN courses c ON s.c_id = c.c_id;`}
+  presets={[
+    { label: "View Students + Courses", sql: "SELECT s.s_id, s.name, c.name AS course_name, c.rating\nFROM student s\nJOIN courses c ON s.c_id = c.c_id;", note: "Shows how child table student connects to parent table courses via c_id." },
+    { label: "Valid Child Insert ('2P')", sql: "PRAGMA foreign_keys = ON;\nINSERT INTO student VALUES (4, 'ANDY', '2P');\nSELECT * FROM student;", note: "'2P' exists in parent courses table, so Andy is inserted cleanly!" },
+    { label: "Invalid FK Insert ('99X')", sql: "PRAGMA foreign_keys = ON;\nINSERT INTO student VALUES (5, 'RIYA', '99X');", note: "Watch SQLite raise FOREIGN KEY constraint failed because '99X' is missing in courses!" }
+  ]}
+/>

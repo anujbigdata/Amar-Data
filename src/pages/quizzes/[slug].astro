@@ -1,0 +1,70 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Navbar from '../../components/layout/Navbar.astro';
+import Footer from '../../components/layout/Footer.astro';
+import QuizEngine from '../../components/quizzes/QuizEngine';
+
+export async function getStaticPaths() {
+  const quizzes = (await getCollection('quizzes')).filter((q) => !q.data.isPlaceholder);
+  const sqlQuizzes = quizzes
+    .filter((q) => q.data.course === 'sql-basics')
+    .sort((a, b) => (a.data.lessonNumber ?? 999) - (b.data.lessonNumber ?? 999));
+
+  return quizzes.map((quiz) => {
+    let prevQuizSlug: string | undefined;
+    let prevQuizLabel: string | undefined;
+    let nextQuizSlug: string | undefined;
+    let nextQuizLabel: string | undefined;
+
+    if (quiz.data.course === 'sql-basics') {
+      const idx = sqlQuizzes.findIndex((item) => item.id === quiz.id);
+      if (idx > 0) {
+        const prev = sqlQuizzes[idx - 1];
+        prevQuizSlug = prev.id;
+        prevQuizLabel = `Day ${prev.data.lessonNumber} Quiz`;
+      }
+      if (idx >= 0 && idx + 1 < sqlQuizzes.length) {
+        const next = sqlQuizzes[idx + 1];
+        nextQuizSlug = next.id;
+        nextQuizLabel = `Next Quiz: Day ${next.data.lessonNumber}`;
+      }
+    }
+
+    return {
+      params: { slug: quiz.id },
+      props: { quiz, prevQuizSlug, prevQuizLabel, nextQuizSlug, nextQuizLabel },
+    };
+  });
+}
+
+const { quiz, prevQuizSlug, prevQuizLabel, nextQuizSlug, nextQuizLabel } = Astro.props;
+---
+
+<BaseLayout title={quiz.data.title} description={quiz.data.description}>
+  <Navbar />
+
+  <main class="flex-1 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+    <QuizEngine
+      client:load
+      progressId={`quizzes/${quiz.id}`}
+      title={quiz.data.title}
+      description={quiz.data.description}
+      category={quiz.data.category}
+      difficulty={quiz.data.difficulty}
+      roles={quiz.data.roles}
+      questions={quiz.data.questions}
+      isPlaceholder={quiz.data.isPlaceholder}
+      moduleNumber={quiz.data.moduleNumber}
+      moduleTitle={quiz.data.moduleTitle}
+      lessonNumber={quiz.data.lessonNumber}
+      lessonSlug={quiz.data.lessonSlug}
+      prevQuizSlug={prevQuizSlug}
+      prevQuizLabel={prevQuizLabel}
+      nextQuizSlug={nextQuizSlug}
+      nextQuizLabel={nextQuizLabel}
+    />
+  </main>
+
+  <Footer />
+</BaseLayout>

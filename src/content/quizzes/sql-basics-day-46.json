@@ -1,0 +1,78 @@
+{
+  "title": "Day 46: Complete SQL Data Types Reference (MySQL, SQL Server & MS Access)",
+  "description": "Test MySQL 8.4, SQL Server (nvarchar, money, uniqueidentifier, datetime2), and MS Access (Memo, Currency, Yes/No) data type knowledge.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 9,
+  "moduleTitle": "SQL Syntax Polish & Complete Dialect References",
+  "lessonNumber": 46,
+  "lessonSlug": "day-46-cross-database-data-types-reference",
+  "questions": [
+    {
+      "id": "d46-q1",
+      "question": "Which SQL Server string type stores **Unicode text** (needed for Hindi, Tamil, Telugu, and emojis at 2 bytes per character) up to 4,000 characters?",
+      "options": [
+        "`varchar(n)`",
+        "`nvarchar(n)`",
+        "`binary(n)`",
+        "`char(n)`"
+      ],
+      "correctIndex": 1,
+      "explanation": "In SQL Server, the `n`-prefixed types (`nchar` and `nvarchar`) store 2-byte Unicode character data (`2*n` bytes), whereas `char`/`varchar` are non-Unicode by default."
+    },
+    {
+      "id": "d46-q2",
+      "question": "What subtle range difference exists between **`TINYINT`** in MySQL vs **`tinyint`** in SQL Server?",
+      "options": [
+        "MySQL `TINYINT` stores signed `-128` to `127` by default, while SQL Server `tinyint` only allows unsigned `0` to `255`",
+        "SQL Server `tinyint` holds 64-bit numbers",
+        "MySQL `TINYINT` only holds booleans",
+        "They have identical signed ranges in both engines"
+      ],
+      "correctIndex": 0,
+      "explanation": "A classic cross-engine migration bug: MySQL `TINYINT` is signed (`-128..127`) unless `UNSIGNED` is specified, whereas SQL Server `tinyint` is strictly unsigned (`0..255`)."
+    },
+    {
+      "id": "d46-q3",
+      "question": "Why should 10-digit Indian mobile numbers (`9876543210`) or city pincodes with leading zeros (`011001`) NEVER be stored in standard 32-bit **`INT`**?",
+      "options": [
+        "Because `INT` cannot appear in a `WHERE` clause",
+        "Because standard signed `INT` caps at `2,147,483,647` (so `9876543210` overflows!) AND numeric types strip leading zeros (`011001` becomes `11001`)",
+        "Because `INT` turns numbers into decimals",
+        "Because `INT` takes 2 GB per row"
+      ],
+      "correctIndex": 1,
+      "explanation": "Identifiers you never do arithmetic on (phone numbers, ZIP/PIN codes, Aadhaar masks) belong in `VARCHAR` so leading zeros stay intact and 10-digit numbers never overflow 32-bit `INT`."
+    },
+    {
+      "id": "d46-q4",
+      "question": "Which MySQL type lets a column store **multiple selected choices** from a predefined list of up to 64 values (vs strictly one value in `ENUM`)?",
+      "options": [
+        "`MULTI()`",
+        "`SET(val1, val2, ...)`",
+        "`ARRAY_TEXT`",
+        "`MEDIUMBLOB`"
+      ],
+      "correctIndex": 1,
+      "explanation": "In MySQL, `ENUM(...)` allows only one option from the list, while `SET(...)` allows zero, one, or multiple options from up to 64 predefined values."
+    },
+    {
+      "id": "d46-q5",
+      "question": "In **SQL Server**, which date/time data type combines `datetime2`'s high accuracy (100 nanoseconds) **plus a timezone offset** (such as `+05:30` IST)?",
+      "options": [
+        "`smalldatetime`",
+        "`datetimeoffset`",
+        "`YEAR`",
+        "`uniqueidentifier`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`datetimeoffset` stores both the high-precision date/time and its UTC offset (`+05:30`), while `datetime2` stores precision without timezone offset."
+    }
+  ]
+}

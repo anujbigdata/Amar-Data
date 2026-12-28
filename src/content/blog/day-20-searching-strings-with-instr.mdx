@@ -1,0 +1,124 @@
+---
+title: "Day 20: Finding Positions & Counting Characters with INSTR()"
+description: "Locate the exact 1-based index of a substring using INSTR(), replace simple LIKE checks, and count character occurrences by pairing LENGTH with REPLACE."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "instr", "substring-search", "character-count", "string-functions"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 20
+---
+
+Think about hitting **`Ctrl + F`** inside a PDF or Google Doc: you type a keyword, and the search bar highlights **where it first appears**. If it's nowhere in the document, it says **"0 matches"**.
+
+In SQL, **`INSTR(main_string, search_substring)`** is your built-in `Ctrl + F` — AND by pairing it with a super clever `LENGTH - LENGTH(REPLACE)` trick, you can even **count** how many times a character appears!
+
+---
+
+## 1. How `INSTR(string_1, string_2)` Works
+
+```sql
+INSTR(string_to_search, substring_to_find)
+```
+- **Argument 1 (`string_1`):** The text you are searching inside (*the haystack*).
+- **Argument 2 (`string_2`):** The substring you want to locate (*the needle*).
+- **Returns:** The **1-based position** of the *first* match, or **`0`** if the substring isn't found!
+
+Notice on our `employee` table:
+- `INSTR('kelly', 'n')` -> **`0`** (`'n'` is missing)
+- `INSTR('andy', 'n')` -> **`2`**
+- `INSTR('anjel', 'n')` -> **`2`**
+- `INSTR('john', 'n')` -> **`4`**
+- `INSTR('rohan', 'n')` -> **`5`**
+- `INSTR('MYSQLISEASY', 'EASY')` -> **`8`**
+
+### Filtering Without `LIKE`
+```sql
+SELECT first_name
+FROM employee
+WHERE INSTR(first_name, 'n') > 0;
+-- Returns: andy, anjel, rohan, john
+```
+*(In MySQL and SQLite, any non-zero number is truthy inside `WHERE`, so `WHERE INSTR(first_name, 'n')` also runs, though writing `> 0` is much clearer to teammates!)*
+
+---
+
+## 2. The Classic Interview Trick: Counting Character Occurrences
+
+SQL has **no built-in `COUNT_CHAR(str, 'l')` function**! So how do senior analysts count how many `'l'` characters are inside `'kelly'`?
+
+Think of weighing a basket of apples before and after removing **every green apple**:
+1. Original weight/length: `LENGTH('kelly')` = **`5`**.
+2. Strip every `'l'` by replacing it with empty string `''`: `REPLACE('kelly', 'l', '')` = `'key'`, whose `LENGTH` is **`3`**.
+3. Subtract: `5 - 3` = **`2`** `'l'`s disappeared!
+
+Now find every employee whose `first_name` contains **at least two `'l'`s**:
+```sql
+SELECT first_name
+FROM employee
+WHERE (LENGTH(first_name) - LENGTH(REPLACE(LOWER(first_name), 'l', ''))) >= 2;
+-- Only 'kelly' (5 - 3 = 2) passes!
+```
+
+<Callout type="tip" title="Case-Sensitivity Reminder">
+  <code>REPLACE('Anjel', 'a', '')</code> only strips lowercase <code>'a'</code> in case-sensitive engines (unless you normalize with <code>LOWER(first_name)</code> first!). Always wrap with <code>LOWER()</code> or <code>UPPER()</code> before counting letters!
+</Callout>
+
+---
+
+## 3. Try `INSTR()` & Character Counting Live
+
+<SqlTryIt
+  title="Interactive Lab — INSTR() & Character Occurrence Counter"
+  description="Test INSTR positions, LIKE-free filtering, and the LENGTH - LENGTH(REPLACE) trick live."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis'),
+  (2, 'tom',   'taylor'),
+  (3, 'mike',  'whalen'),
+  (4, 'andy',  'lumb'),
+  (5, 'anjel', 'nair'),
+  (6, 'ram',   'kumar'),
+  (7, 'rohan', 'sharma'),
+  (8, 'john',  'king');
+  `}
+  initialSql={`SELECT\n  first_name,\n  INSTR(first_name, 'n') AS pos_of_n,\n  LENGTH(first_name) - LENGTH(REPLACE(first_name, 'l', '')) AS count_of_l\nFROM employee;`}
+  presets={[
+    {
+      label: "Locate 'n' in First Names",
+      sql: "SELECT first_name, INSTR(first_name, 'n') AS n_pos\nFROM employee\nWHERE INSTR(first_name, 'n') > 0;",
+      note: "andy (2), anjel (2), john (4), rohan (5) — kelly/tom/mike/ram return 0 and are excluded."
+    },
+    {
+      label: "Find 'EASY' in 'MYSQLISEASY'",
+      sql: "SELECT INSTR('MYSQLISEASY', 'EASY') AS position_found;",
+      note: "Starts at 1-based position 8."
+    },
+    {
+      label: "Count 'n' in Matching Names",
+      sql: "SELECT\n  first_name,\n  LENGTH(first_name) - LENGTH(REPLACE(first_name, 'n', '')) AS n_count\nFROM employee\nWHERE INSTR(first_name, 'n') > 0;",
+      note: "Uses LENGTH - LENGTH(REPLACE) to count occurrences of 'n'."
+    },
+    {
+      label: "At Least Two 'l's -> Kelly",
+      sql: "SELECT first_name,\n  LENGTH(first_name) - LENGTH(REPLACE(LOWER(first_name), 'l', '')) AS l_count\nFROM employee\nWHERE (LENGTH(first_name) - LENGTH(REPLACE(LOWER(first_name), 'l', ''))) >= 2;",
+      note: "Only kelly has >= 2 occurrences of 'l'."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `INSTR(string, substring)` takes **haystack first, needle second**, and returns `0` if absent or the **1-based** start index if found.
+- Count occurrences of any character using `LENGTH(str) - LENGTH(REPLACE(str, 'ch', ''))`.
+- Up next (**Day 21**): Meet `INSTR()`'s cousin **`LOCATE()`** (which swaps parameter order and adds a `start` offset!), plus **`REVERSE()`** and **`REPEAT()`**!

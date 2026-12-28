@@ -1,0 +1,78 @@
+{
+  "title": "Day 45: SQL Syntax Rules, COUNT(DISTINCT), Space Aliases & 3-Table Joins",
+  "description": "Test SQL keyword case rules, COUNT(DISTINCT) with the MS Access workaround, spaced aliases, 3-table INNER JOINs, and safe UPDATE/DELETE syntax.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 9,
+  "moduleTitle": "SQL Syntax Polish & Complete Dialect References",
+  "lessonNumber": 45,
+  "lessonSlug": "day-45-syntax-distinct-count-aliases-multi-joins",
+  "questions": [
+    {
+      "id": "d45-q1",
+      "question": "If you need to count unique customer cities in **MS Access** (where `COUNT(DISTINCT city)` causes a syntax error), which query solves it cleanly?",
+      "options": [
+        "`SELECT DISTINCT COUNT(city) FROM customers;`",
+        "`SELECT COUNT(*) AS distinct_cities FROM (SELECT DISTINCT city FROM customers);`",
+        "`SELECT UNIQUE COUNT(city) FROM customers;`",
+        "`SELECT SUM(DISTINCT city) FROM customers;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "MS Access does not allow `DISTINCT` inside `COUNT(...)`, so wrapping `SELECT DISTINCT city` inside a `FROM` subquery and running `SELECT COUNT(*)` on the outer query gives the exact count of unique values."
+    },
+    {
+      "id": "d45-q2",
+      "question": "How should you wrap a column alias containing spaces—like `Full Shipping Address`—in **SQL Server / MS Access** vs **PostgreSQL / SQLite / Standard ANSI SQL**?",
+      "options": [
+        "Round parentheses `(Full Shipping Address)` everywhere",
+        "Square brackets `[Full Shipping Address]` in SQL Server/MS Access, and double quotes `\"Full Shipping Address\"` in PostgreSQL/SQLite/ANSI SQL",
+        "Curly braces `{Full Shipping Address}` in SQL Server",
+        "Spaces are strictly forbidden in column aliases across every database"
+      ],
+      "correctIndex": 1,
+      "explanation": "Aliases containing spaces must be quoted using `[bracket syntax]` in SQL Server/MS Access or `\"double quotes\"` in ANSI SQL, PostgreSQL, SQLite, Oracle, and MySQL."
+    },
+    {
+      "id": "d45-q3",
+      "question": "You want every order ID alongside its customer's name (`customers`) AND courier partner's name (`shippers`). How do you combine all 3 tables?",
+      "options": [
+        "`FROM orders o INNER JOIN customers c ON o.customer_id = c.customer_id INNER JOIN shippers s ON o.shipper_id = s.shipper_id`",
+        "`FROM orders THREE JOIN customers, shippers`",
+        "`FROM orders UNION customers UNION shippers`",
+        "SQL only allows joining 2 tables per `SELECT` statement"
+      ],
+      "correctIndex": 0,
+      "explanation": "You can chain multiple `INNER JOIN ... ON ...` clauses sequentially from the driving table (`orders`) using short table aliases (`o`, `c`, `s`)."
+    },
+    {
+      "id": "d45-q4",
+      "question": "What happens if an engineer runs `UPDATE customers SET contact_name = 'Rahul';` and accidentally omits the `WHERE` clause?",
+      "options": [
+        "SQL updates only the first row",
+        "SQL throws an error requiring `WHERE`",
+        "**Every single row** in the `customers` table gets updated to `'Rahul'`",
+        "Nothing changes until `ALL ROWS` is added"
+      ],
+      "correctIndex": 2,
+      "explanation": "Without a `WHERE` filter, `UPDATE` modifies every existing row in the table—always test your `WHERE` condition with a `SELECT` first!"
+    },
+    {
+      "id": "d45-q5",
+      "question": "Which command deletes ALL rows from `temp_cart` while preserving the table's columns, constraints, and indexes?",
+      "options": [
+        "`DROP TABLE temp_cart;`",
+        "`DELETE FROM temp_cart;` (or `DELETE * FROM temp_cart;` in MS Access)",
+        "`REMOVE ROWS temp_cart;`",
+        "`ALTER TABLE temp_cart DROP ALL;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`DELETE FROM table_name;` empties all records while keeping the table schema intact; `DROP TABLE` destroys both the rows and the table definition."
+    }
+  ]
+}

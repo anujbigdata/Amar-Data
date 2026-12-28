@@ -1,0 +1,138 @@
+---
+title: "Day 18: Built-In String Functions — UPPER, LOWER, LENGTH, CONCAT & SUBSTRING"
+description: "Transform text case, check string lengths without LIKE, join columns cleanly with CONCAT and CONCAT_WS, and slice exact characters using SUBSTRING."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "string-functions", "upper-lower", "concat", "substring"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "9 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 18
+---
+
+Welcome to **Module 4: Built-In SQL Functions**!
+
+Think about signing up on a brand-new college portal: you accidentally type `kelly` in all lowercase, someone else types `KELLY`, and HR wants clean **Title Case** name badges (`Kelly`), `snake_case` export IDs (`kelly_davis_davis@gmail.com`), and automatic 5-digit salary validation — **all before saving or displaying the output**.
+
+SQL **Built-In Functions** are pre-written mini-machines that take inputs (like a column value), run an operation, and return a transformed result.
+
+---
+
+## 1. The 6 Categories of Built-In SQL Functions
+
+<ConceptCards
+  title="Your SQL Function Toolbox"
+  subtitle="Click any category card to see what it transforms and key examples."
+  cards={[
+    {
+      term: "1. String Functions",
+      badge: "Today — Days 18–22",
+      summary: "Manipulate text: uppercase/lowercase, string length, joining, slicing, trimming, searching, padding.",
+      example: "UPPER(), LOWER(), LENGTH(), CONCAT_WS(), SUBSTRING(), TRIM(), REPLACE(), INSTR()"
+    },
+    {
+      term: "2. Numeric Functions",
+      badge: "Module 4 — Day 23",
+      summary: "Round numbers, truncate decimals, calculate remainders, ceilings, floors, powers & roots.",
+      example: "ROUND(), TRUNCATE(), MOD(), CEIL(), FLOOR(), POWER(), SQRT()"
+    },
+    {
+      term: "3. Date Functions",
+      badge: "Module 4 — Day 24",
+      summary: "Grab today's timestamp, extract year/month/weekday, shift intervals, compute days between dates.",
+      example: "CURDATE(), NOW(), DAYNAME(), YEAR(), MONTH(), LAST_DAY(), DATEDIFF()"
+    },
+    {
+      term: "4–6. Control, Conversion & Aggregate",
+      badge: "Later Tracks",
+      summary: "Decision logic (CASE / IFNULL), casting types (CAST), and multi-row math (COUNT, SUM, AVG).",
+      example: "CASE WHEN ... END, CAST(... AS INT), SUM(salary)"
+    }
+  ]}
+/>
+
+---
+
+## 2. Core String Functions Part 1 (`UPPER`, `LOWER`, `LENGTH`, `CONCAT`, `SUBSTRING`)
+
+- **`UPPER(str)` / `LOWER(str)`:** Standardize text casing (`UPPER('john')` -> `'JOHN'`).
+- **`LENGTH(str)`:** Returns character count (`LENGTH('Ronaldo')` -> `7`). Handy trick: check **5-digit salaries** without `LIKE` via `WHERE LENGTH(salary) = 5;` (skips John's 6-digit `124200`).
+- **`CONCAT(s1, s2, ...)`:** Joins strings seamlessly (`CONCAT(first_name, ' ', last_name)`).
+- **`CONCAT_WS(sep, s1, s2, ...)`:** *Concatenate With Separator* — specify the separator **once** up front!
+  ```sql
+  SELECT CONCAT_WS('_', first_name, last_name, email) AS details
+  FROM employee;
+  -- kelly_davis_davis@gmail.com
+  ```
+- **`SUBSTRING(str, start, length)` (1-based!):** Slices `length` characters starting at position `start` (`SUBSTRING('RONALDO', 2, 5)` -> `'ONALD'`). Omit `length` to slice straight to the end (`SUBSTRING(first_name, 2)` -> `'elly'`). Use negative indexes to count from the **end** (`-1` = last char, `-2, 1` = second-to-last char).
+
+### Clever Combo Recipes from Class Notes
+1. **Last character:** `SUBSTRING(first_name, -1)` (or `SUBSTRING(first_name, LENGTH(first_name))`).
+2. **2nd-last char of `last_name` is NOT a vowel:** `WHERE SUBSTRING(last_name, -2, 1) NOT IN ('a', 'e', 'i', 'o', 'u')` -> `lumb`, `sharma`, `king`.
+3. **Capitalize First Letter (`Kelly`):** `UPPER(SUBSTRING(first_name, 1, 1)) || SUBSTRING(first_name, 2)`.
+4. **Reverse Title Case (`kELLY`):** `LOWER(SUBSTRING(first_name, 1, 1)) || UPPER(SUBSTRING(first_name, 2))`.
+5. **Half-UPPER / Half-lower (`KELly`):** Take the first half in uppercase and the remainder in lowercase!
+
+<Callout type="tip" title="Integer Division Watchout in SQLite vs MySQL">
+  In MySQL, <code>LENGTH('kelly') / 2</code> returns <code>2.5</code> (rounded up to <code>3</code> characters in <code>SUBSTRING</code> -> <code>KELly</code>). In SQLite/PostgreSQL, dividing two integers drops decimals (<code>5 / 2 = 2</code> -> <code>KElly</code>). Writing <code>(LENGTH(first_name) + 1) / 2</code> rounds odd lengths up identically in both engines!
+</Callout>
+
+---
+
+## 3. Try Every String Function Live
+
+<SqlTryIt
+  title="Interactive Lab — UPPER, LOWER, CONCAT_WS & SUBSTRING"
+  description="Test Title Case, inverted case, half-uppercase, vowel position filters, and 5-digit salary checks live."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  salary INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis', 'davis@gmail.com', 78000),
+  (2, 'tom',   'taylor', 'tom@gmail.com',  84200),
+  (3, 'mike',  'whalen', 'mike@gmail.com', 98200),
+  (4, 'andy',  'lumb',   'andy@gmail.com', 42200),
+  (5, 'anjel', 'nair',   'anj@gmail.com',  42200),
+  (6, 'ram',   'kumar',  'ram@gmail.com',  64200),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',   84200),
+  (8, 'john',  'king',   'jo__%%$@gmail.com', 124200);
+  `}
+  initialSql={`SELECT\n  first_name,\n  UPPER(SUBSTRING(first_name, 1, 1)) || SUBSTRING(first_name, 2) AS title_case,\n  LOWER(SUBSTRING(first_name, 1, 1)) || UPPER(SUBSTRING(first_name, 2)) AS inverted_case\nFROM employee;`}
+  presets={[
+    {
+      label: "CONCAT & CONCAT_WS",
+      sql: "SELECT\n  CONCAT(first_name, ' ', last_name) AS spaced_name,\n  CONCAT_WS('_', first_name, last_name, email) AS snake_details\nFROM employee;",
+      note: "CONCAT_WS inserts '_' once between all 3 fields cleanly."
+    },
+    {
+      label: "5-Digit Salary via LENGTH",
+      sql: "SELECT first_name, salary, LENGTH(salary) AS digits\nFROM employee\nWHERE LENGTH(salary) = 5;",
+      note: "Drops john (124200, 6 digits) without using LIKE!"
+    },
+    {
+      label: "2nd-Last Char Not Vowel",
+      sql: "SELECT last_name, SUBSTRING(last_name, -2, 1) AS penult\nFROM employee\nWHERE SUBSTRING(last_name, -2, 1) NOT IN ('a','e','i','o','u');",
+      note: "Negative start position -2 checks the 2nd character from the right (lumb, sharma, king)."
+    },
+    {
+      label: "First Half UPPER & Slice (5,5)",
+      sql: "SELECT\n  UPPER(SUBSTRING(first_name, 1, (LENGTH(first_name)+1)/2)) ||\n    LOWER(SUBSTRING(first_name, (LENGTH(first_name)+1)/2 + 1)) AS half_caps,\n  SUBSTRING(first_name || last_name, 5, 5) AS pos_5_to_9\nFROM employee;",
+      note: "Produces KELly / TOm / MIke and slices positions 5–9 of the combined name."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- SQL strings use **1-based positions**; negative positions in `SUBSTRING` count backward from the end.
+- `CONCAT_WS(sep, ...)` saves typing repeated separators when formatting exports.
+- Nesting `UPPER(...)` + `SUBSTRING(...)` lets you enforce Title Case cleanly inside queries.

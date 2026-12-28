@@ -1,0 +1,111 @@
+---
+title: "Day 27: Aggregate Functions — COUNT(), SUM(), AVG(), MIN() & MAX()"
+description: "Collapse multiple employee rows into single meaningful summaries—company payroll totals, headcount, distinct sums, averages, and extremes—without manual loops."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "aggregate-functions", "count", "sum", "avg", "min-max"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 27
+---
+
+Suppose your company CFO walks up to your desk and asks **5 questions in 10 seconds**:
+- *"What's our total monthly payroll?"* -> **`SUM(salary)`**
+- *"How many people are on the payroll?"* -> **`COUNT(emp_id)`**
+- *"What's the average pay?"* -> **`AVG(salary)`**
+- *"Who makes the least and who makes the most?"* -> **`MIN(salary)` & `MAX(salary)`**
+
+Previously, to find the highest salary you had to sort the entire table (`ORDER BY salary DESC LIMIT 1`). **Aggregate Functions** collapse many rows into **one summary metric** effortlessly!
+
+---
+
+## 1. The 5 Core SQL Aggregate Functions
+
+| Function | What It Computes | Result on 8-Row `employee` Table |
+| --- | --- | --- |
+| **`COUNT(expr)`** | Number of non-null rows matching the query | `8` (`COUNT(DISTINCT salary)` -> `6`) |
+| **`SUM(expr)`** | Total of all (or `DISTINCT`) numeric values | `617400` (`SUM(DISTINCT salary)` -> `491000`) |
+| **`AVG(expr)`** | Arithmetic average (`SUM / COUNT` of non-null rows) | `77175` |
+| **`MAX(expr)`** | Highest value (numbers, dates, or A–Z strings) | `124200` (`MAX(salary + emp_id)` -> `124208`) |
+| **`MIN(expr)`** | Lowest value (numbers, dates, or A–Z strings) | `42200` |
+
+<Callout type="tip" title="Fixing a Classic Slide Slip-Up (COUNT DISTINCT salary)">
+  Notice in one class PDF screenshot, under Question 7 (`SELECT COUNT(DISTINCT salary)`), the output header accidentally showed `COUNT(DISTINCT emp_id) = 8`! Since Andy & Anjel both earn `42200` and Tom & Rohan both earn `84200`, the real count of **distinct salaries** is **`6`** — test it directly below!
+</Callout>
+
+---
+
+## 2. Three Important Aggregate Rules to Remember
+
+1. **You can combine multiple aggregates + `WHERE` in one query!**
+   ```sql
+   -- Count & min/max pay strictly inside Sales (dept 20):
+   SELECT COUNT(emp_id) AS sales_headcount, MIN(salary) AS min_pay, MAX(salary) AS max_pay
+   FROM employee
+   WHERE dept_id = 20;
+   -- Returns: 2 | 84200 | 124200
+   ```
+2. **Aggregates ignore `NULL` values automatically** (`COUNT(col)` skips `NULL`s, whereas `COUNT(*)` counts every row!). Notice if 1 out of 8 employees had `salary = NULL`, `AVG(salary)` divides by **7**, not 8!
+3. **`ALL` vs `DISTINCT`:** By default every aggregate uses `ALL` rows; add `DISTINCT` inside (`SUM(DISTINCT salary)`, `COUNT(DISTINCT salary)`) whenever you want duplicates collapsed first!
+
+---
+
+## 3. Run Every Aggregate Scenario Live
+
+<SqlTryIt
+  title="Interactive Lab — COUNT, SUM, AVG, MIN & MAX"
+  description="Inspect full-company aggregates, distinct vs all totals, expression math inside MAX(), and Sales department filtering."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis',  'davis@gmail.com', 78000, 80),
+  (2, 'tom',   'taylor', 'tom@gmail.com',   84200, 70),
+  (3, 'mike',  'whalen', 'mike@gmail.com',  98200, 50),
+  (4, 'andy',  'lumb',   'andy@gmail.com',  42200, 80),
+  (5, 'anjel', 'nair',   'anj@gmail.com',   42200, 40),
+  (6, 'ram',   'kumar',  'ram@gmail.com',   64200, 40),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',    84200, 20),
+  (8, 'john',  'king',   NULL,              124200, 20);
+  `}
+  initialSql={`SELECT\n  COUNT(emp_id)         AS headcount,\n  COUNT(DISTINCT salary) AS unique_salaries,\n  SUM(salary)           AS total_payroll,\n  SUM(DISTINCT salary)  AS distinct_payroll,\n  AVG(salary)           AS avg_salary,\n  MIN(salary)           AS lowest_salary,\n  MAX(salary)           AS highest_salary\nFROM employee;`}
+  presets={[
+    {
+      label: "All 5 Company Aggregates",
+      sql: "SELECT\n  COUNT(emp_id) AS headcount,\n  COUNT(DISTINCT salary) AS unique_salaries,\n  SUM(salary) AS total_payroll,\n  SUM(DISTINCT salary) AS distinct_payroll,\n  AVG(salary) AS avg_salary,\n  MIN(salary) AS min_pay,\n  MAX(salary) AS max_pay\nFROM employee;",
+      note: "Notice COUNT(DISTINCT salary) = 6 and SUM(DISTINCT salary) = 491000!"
+    },
+    {
+      label: "MAX(salary + emp_id)",
+      sql: "SELECT MAX(salary + emp_id) AS max_salary_plus_id FROM employee;",
+      note: "Computes 124200 + 8 = 124208 for John."
+    },
+    {
+      label: "Sales Dept (dept_id = 20) Summary",
+      sql: "SELECT\n  COUNT(dept_id) AS sales_staff,\n  MAX(salary) AS max_sales_pay,\n  MIN(salary) AS min_sales_pay\nFROM employee\nWHERE dept_id = 20;",
+      note: "Filters down to Rohan (84200) and John (124200) before aggregating."
+    },
+    {
+      label: "COUNT(*) vs COUNT(email) w/ NULL",
+      sql: "SELECT\n  COUNT(*)     AS all_rows,\n  COUNT(email) AS rows_with_email\nFROM employee;",
+      note: "Shows why COUNT(email) = 7 while COUNT(*) = 8 because John's email is NULL!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Aggregate functions turn many rows into one number (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`).
+- Add `DISTINCT` inside `COUNT(...)` or `SUM(...)` when duplicate values shouldn't count twice.
+- Ready to stop calculating 1 number for the whole company and calculate **1 summary per department** instead? Jump into **Module 5 — Day 28 (`GROUP BY`)**!

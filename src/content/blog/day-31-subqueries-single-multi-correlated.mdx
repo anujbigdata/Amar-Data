@@ -1,0 +1,158 @@
+---
+title: "Day 31: Subqueries — Single-Row, Multi-Row (IN/ANY/ALL/EXISTS) & Correlated"
+description: "Nest SQL queries inside WHERE and DML/DDL commands, fix multi-row Error 1242 with IN/ANY/ALL, avoid the NOT IN NULL trap, and trace correlated subqueries."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "subquery", "correlated-subquery", "exists", "any-all"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "10 min read"
+course: "sql-basics"
+moduleNumber: 6
+moduleTitle: "Subqueries & Multi-Table Joins"
+lessonNumber: 31
+---
+
+Imagine asking: *"Who earns less than Rohan?"* You don't actually know Rohan's salary off the top of your head (`84,200`)! So mentally you run **Step 1** (*"Look up Rohan's salary -> `84,200`"*), then **Step 2** (*"Find everyone making `< 84,200`"*).
+
+A **SQL Subquery** (*inner query* nested inside parentheses `(...)`) automates Step 1 and feeds its result straight into Step 2 (*outer query*)!
+
+---
+
+## 1. The 3 Subquery Types (Plus Common Pitfalls!)
+
+<ConceptCards
+  title="Subquery Types & Rules at a Glance"
+  subtitle="Click any card to compare behavior, operators, and traps."
+  cards={[
+    {
+      term: "1. Single-Row Subquery",
+      badge: "1 Value Returned",
+      summary: "Returns 1 row & 1 cell so =, <, >, <=, >= work cleanly (even nested 3 levels deep!).",
+      example: "WHERE salary < (SELECT salary FROM employee WHERE first_name = 'rohan')"
+    },
+    {
+      term: "2. Multi-Row (IN, ANY, ALL, EXISTS)",
+      badge: "2+ Values Returned",
+      summary: "If a scalar = gets 2+ rows, SQL throws Error 1242! Switch to IN (...), ANY, ALL, or EXISTS.",
+      example: "WHERE dept_id IN (SELECT dept_id FROM department WHERE dept_name LIKE 's%')"
+    },
+    {
+      term: "3. Correlated Subquery",
+      badge: "Row-by-Row Inner Link",
+      summary: "Inner WHERE references an outer alias (e2.dept_id = e1.dept_id), computing per-group averages dynamically!",
+      example: "WHERE e1.salary > (SELECT AVG(e2.salary) FROM employee e2 WHERE e2.dept_id = e1.dept_id)"
+    },
+    {
+      term: "NOT IN + NULL Trap!",
+      badge: "Must Guard With IS NOT NULL",
+      summary: "A single NULL in a NOT IN subquery causes EVERY outer row check to become UNKNOWN and return empty!",
+      example: "WHERE dept_id NOT IN (SELECT dept_id FROM employee WHERE dept_id IS NOT NULL)"
+    }
+  ]}
+/>
+
+---
+
+## 2. Walkthrough of Key Scenarios From Your Notes
+
+1. **Nested Subquery (3 Levels Deep):** Who works in the **same department as the highest-paid employee**?
+   ```sql
+   SELECT first_name, last_name
+   FROM employee
+   WHERE dept_id = (
+     SELECT dept_id FROM employee
+     WHERE salary = (SELECT MAX(salary) FROM employee)
+   );
+   ```
+2. **Department Managers Earning Less Than John (`IN` + Scalar Subquery):**
+   ```sql
+   SELECT first_name FROM employee
+   WHERE emp_id IN (SELECT mgr_id FROM department)
+     AND salary < (SELECT salary FROM employee WHERE first_name = 'john');
+   ```
+3. **`> ANY (...)` vs `> ALL (...)` (MySQL Showcase):**
+   - `WHERE salary > ANY (SELECT salary FROM employee WHERE dept_id = 20)` -> Higher than the **minimum** salary in dept 20 (`> 84,200`).
+   - `WHERE salary > ALL (SELECT salary FROM employee WHERE dept_id = 40)` -> Higher than the **maximum** salary in dept 40 (`> 64,200`).
+   *(Note: Universal SQL & SQLite write `> (SELECT MIN(...) ...)` and `> (SELECT MAX(...) ...)` cleanly!)*
+4. **Aggregates Inside `HAVING` + Subquery:** Departments whose minimum pay is strictly below Sales's (`dept_id = 20`) maximum pay:
+   ```sql
+   SELECT dept_id, MIN(salary)
+   FROM employee
+   GROUP BY dept_id
+   HAVING MIN(salary) < (SELECT MAX(salary) FROM employee WHERE dept_id = 20)
+   ORDER BY dept_id;
+   ```
+5. **Subqueries Inside `CREATE TABLE`, `UPDATE`, and `DELETE`:**
+   - Copy filtered rows into a new table (`CREATE TABLE emp_40 AS SELECT * FROM employee WHERE dept_id = 40;` — in MySQL also written `CREATE TABLE emp2 (SELECT * FROM employee WHERE dept_id = 40);`, or schema-only `CREATE TABLE emp3 LIKE employee;`).
+   - Give everyone in Sales a +5000 raise via subquery:
+     `UPDATE employee SET salary = salary + 5000 WHERE dept_id = (SELECT dept_id FROM department WHERE dept_name = 'sales');`
+   - Clear the IT Manager's email:
+     `UPDATE employee SET email = NULL WHERE emp_id = (SELECT mgr_id FROM department WHERE dept_name = 'IT');`
+
+---
+
+## 3. Run Single-Row, Multi-Row, Correlated & Safe `NOT IN` Subqueries Live
+
+We've set up `department` (including empty department `30` (`executive`) for `NOT IN` testing!) and `employee` right below!
+
+<SqlTryIt
+  title="Interactive Lab — Master SQL Subqueries Live"
+  description="Test single-row, IN multi-row, NOT IN with IS NOT NULL, correlated per-dept averages, and EXISTS checks."
+  setupSql={`
+CREATE TABLE department (dept_id INTEGER PRIMARY KEY, dept_name TEXT, mgr_id INTEGER);
+INSERT INTO department VALUES
+  (20, 'sales', 8), (30, 'executive', 4), (40, 'shipping', 6),
+  (50, 'marketing', 3), (70, 'accounting', 2), (80, 'IT', 1);
+
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT,
+  email TEXT, hire_date TEXT, salary INTEGER, dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis',  'davis@gmail.com', '2021-01-22', 78000, 80),
+  (2, 'tom',   'taylor', 'tom@gmail.com',   '2020-09-22', 84200, 70),
+  (3, 'mike',  'whalen', 'mike@gmail.com',  '2021-06-30', 98200, 50),
+  (4, 'andy',  'lumb',   'andy@gmail.com',  '2021-02-27', 42200, 80),
+  (5, 'anjel', 'nair',   'anj@gmail.com',   '2019-09-26', 42200, 40),
+  (6, 'ram',   'kumar',  'ram@gmail.com',   '2018-12-26', 64200, 40),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',    '2021-02-09', 84200, 20),
+  (8, 'john',  'king',   NULL,              '2021-02-09', 124200, 20),
+  (9, 'sara',  'ali',    'sara@gmail.com',  '2021-08-01', 51000, NULL);
+  `}
+  initialSql={`SELECT e1.first_name, e1.last_name, e1.dept_id, e1.salary\nFROM employee e1\nWHERE e1.salary > (\n  SELECT AVG(e2.salary)\n  FROM employee e2\n  WHERE e2.dept_id = e1.dept_id\n);`}
+  presets={[
+    {
+      label: "Correlated: Above Dept Average",
+      sql: "SELECT e1.first_name, e1.dept_id, e1.salary\nFROM employee e1\nWHERE e1.salary > (\n  SELECT AVG(e2.salary) FROM employee e2 WHERE e2.dept_id = e1.dept_id\n);",
+      note: "Computes each employee's own department AVG (Kelly 78k > 60.1k, Ram 64.2k > 53.2k, John 124.2k > 104.2k)."
+    },
+    {
+      label: "Multi-Row IN ('s%' depts)",
+      sql: "SELECT emp_id, first_name, dept_id, salary\nFROM employee\nWHERE dept_id IN (\n  SELECT dept_id FROM department WHERE dept_name LIKE 's%'\n);",
+      note: "Matches BOTH 'sales' (20) and 'shipping' (40) cleanly without Error 1242!"
+    },
+    {
+      label: "Safe NOT IN (Empty Departments)",
+      sql: "SELECT dept_id, dept_name\nFROM department\nWHERE dept_id NOT IN (\n  SELECT dept_id FROM employee WHERE dept_id IS NOT NULL\n);",
+      note: "Removes Sara's NULL dept_id first so NOT IN correctly finds empty dept 30 (executive)!"
+    },
+    {
+      label: "Managers Earning < John",
+      sql: "SELECT first_name, salary\nFROM employee\nWHERE emp_id IN (SELECT mgr_id FROM department)\n  AND salary < (SELECT salary FROM employee WHERE first_name = 'john');",
+      note: "Combines multi-row IN subquery with single-row scalar comparison."
+    },
+    {
+      label: "3-Level Nested: Highest Earner's Peers",
+      sql: "SELECT first_name, last_name, salary, dept_id\nFROM employee\nWHERE dept_id = (\n  SELECT dept_id FROM employee\n  WHERE salary = (SELECT MAX(salary) FROM employee)\n);",
+      note: "Innermost finds 124200 -> middle finds dept 20 -> outer returns Rohan and John."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Single-row operators (`=`, `<`, `>`) fail (`Error 1242`) if the inner query returns > 1 row; switch to **`IN`**, `ANY`, or `ALL`.
+- Always guard **`NOT IN`** subqueries with **`WHERE col IS NOT NULL`**.
+- **Correlated subqueries** link `outer_alias.col = inner_alias.col` row-by-row to compute dynamic per-group comparisons.

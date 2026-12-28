@@ -1,0 +1,78 @@
+{
+  "title": "Day 23: Numeric Functions — ROUND, TRUNCATE, MOD, CEIL, FLOOR, POWER & SQRT",
+  "description": "Master rounding with negative precisions, chopping decimals with TRUNCATE, splitting odd/even rows with MOD, negative-number CEIL vs FLOOR, and POWER/SQRT.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 23,
+  "lessonSlug": "day-23-numeric-functions-round-truncate-mod-ceil-floor",
+  "questions": [
+    {
+      "id": "d23-q1",
+      "question": "What does `SELECT ROUND(563.3436, -1);` return when the decimal parameter is `-1`?",
+      "options": [
+        "`563.3`",
+        "`560` (negative precision rounds to the tens place on the **left** of the decimal point)",
+        "`600`",
+        "`563.0`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Positive decimals (`1`, `2`) round right of the decimal point (`0.1`, `0.01`). Negative decimals (`-1`, `-2`) move **left**: `-1` rounds to the nearest `10`. Since units digit `3 < 5`, `563.3436` rounds down to `560` (whereas `45.65` rounds up to `50`)."
+    },
+    {
+      "id": "d23-q2",
+      "question": "How does `TRUNCATE(456.556, -1)` differ from `ROUND(456.556, -1)`?",
+      "options": [
+        "Both return `460`",
+        "`TRUNCATE(456.556, -1)` simply zeroes digits past the tens place without rounding up -> **`450`**, whereas `ROUND` gives **`460`**",
+        "`TRUNCATE` deletes the whole table",
+        "`TRUNCATE(456.556, -1)` returns `456.5`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`ROUND()` looks at the discarded digit (`6 >= 5` -> rounds up to `460`). `TRUNCATE()` purely chops everything after the target place (`450`) with zero rounding!"
+    },
+    {
+      "id": "d23-q3",
+      "question": "Careful on the negative number line! What are **`CEIL(-2.88)`** and **`FLOOR(-2.33)`**?",
+      "options": [
+        "`CEIL(-2.88) = 2` and `FLOOR(-2.33) = -2`",
+        "`CEIL(-2.88) = -2` (smallest integer `>= -2.88`) and `FLOOR(-2.33) = -3` (largest integer `<= -2.33`)",
+        "`CEIL(-2.88) = -3` and `FLOOR(-2.33) = -2`",
+        "Both return `-2`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Picture a vertical elevator shaft: `-2` sits **above** `-2.88`, while `-3` sits **below** `-2.33`. So the ceiling above `-2.88` is **`-2`**, and the floor below `-2.33` is **`-3`**!"
+    },
+    {
+      "id": "d23-q4",
+      "question": "Which query displays only the **even-numbered** employee ID rows (`2, 4, 6, 8`)?",
+      "options": [
+        "`WHERE emp_id / 2 = 0`",
+        "`WHERE MOD(emp_id, 2) = 0`",
+        "`WHERE FLOOR(emp_id) = 2`",
+        "`WHERE TRUNCATE(emp_id, 2) = 0`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`MOD(emp_id, 2)` returns remainder `0` for even IDs (`2, 4, 6, 8`) and `1` for odd IDs (`1, 3, 5, 7`). Use `NOT MOD(emp_id, 2) = 0` for odd rows."
+    },
+    {
+      "id": "d23-q5",
+      "question": "What do `SELECT POWER(3, 3), SQRT(16);` output?",
+      "options": [
+        "`9` and `8`",
+        "`27` and `4`",
+        "`6` and `256`",
+        "`27` and `256`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`POWER(base, exponent)` computes `3^3 = 27`, and `SQRT(16)` returns the square root `√16 = 4`."
+    }
+  ]
+}

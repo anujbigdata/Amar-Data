@@ -1,0 +1,78 @@
+{
+  "title": "Day 42: SQL Views & Stored Procedures",
+  "description": "Test virtual tables (CREATE VIEW, CREATE OR REPLACE VIEW, DROP VIEW) and reusable parameterized Stored Procedures.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 8,
+  "moduleTitle": "Database Administration, Constraints, Indexing & Security",
+  "lessonNumber": 42,
+  "lessonSlug": "day-42-views-and-stored-procedures",
+  "questions": [
+    {
+      "id": "d42-q1",
+      "question": "If you run `CREATE VIEW TopItems AS SELECT name, price FROM products WHERE price > 500;`, and someone later inserts a ₹700 item into `products`, what happens when you run `SELECT * FROM TopItems;`?",
+      "options": [
+        "The ₹700 item is missing until you rebuild the view manually",
+        "The View **shows real-time data** including the new ₹700 item automatically because a View stores only the query definition, not a static snapshot",
+        "The original `products` table turns read-only",
+        "`SELECT` fails unless `REFRESH VIEW` runs first"
+      ],
+      "correctIndex": 1,
+      "explanation": "A View is a virtual table backed dynamically by its `SELECT` statement, so querying it always reads current rows from the base tables."
+    },
+    {
+      "id": "d42-q2",
+      "question": "Which command deletes a View safely WITHOUT touching rows in the underlying table?",
+      "options": [
+        "`TRUNCATE VIEW view_name;`",
+        "`DROP VIEW view_name;`",
+        "`DELETE FROM view_name;`",
+        "`REMOVE TABLE view_name;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`DROP VIEW view_name;` drops only the saved virtual view definition; all underlying tables and rows stay completely untouched."
+    },
+    {
+      "id": "d42-q3",
+      "question": "How do you modify an existing View's columns in **MySQL / Oracle** vs **SQL Server**?",
+      "options": [
+        "MySQL/Oracle: `CREATE OR REPLACE VIEW ...` | SQL Server: `ALTER VIEW ...`",
+        "MySQL: `MODIFY VIEW ...` | SQL Server: `REPLACE VIEW ...`",
+        "Both forbid editing views",
+        "Both use `UPDATE VIEW ...`"
+      ],
+      "correctIndex": 0,
+      "explanation": "MySQL and Oracle provide `CREATE OR REPLACE VIEW`, while SQL Server uses `ALTER VIEW`."
+    },
+    {
+      "id": "d42-q4",
+      "question": "Which keyword executes a SQL Server Stored Procedure named `GetCustomersByCity` accepting `@City = 'Mumbai'`?",
+      "options": [
+        "`RUN GetCustomersByCity('Mumbai');`",
+        "`EXEC GetCustomersByCity @City = 'Mumbai';`",
+        "`SELECT PROCEDURE GetCustomersByCity('Mumbai');`",
+        "`OPEN GetCustomersByCity;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "SQL Server uses **`EXEC`** (or `EXECUTE`) followed by parameter names/values (`@City = 'Mumbai'`), while MySQL uses **`CALL`**."
+    },
+    {
+      "id": "d42-q5",
+      "question": "Why are **Stored Procedures** valuable for database security?",
+      "options": [
+        "They encrypt the entire operating system disk",
+        "Admins can grant permission to execute specific controlled procedures without giving users direct unrestricted access to underlying tables",
+        "They delete `DROP` statements automatically",
+        "They replace all Primary Keys"
+      ],
+      "correctIndex": 1,
+      "explanation": "Scoping permissions to stored procedures enforces least-privilege access while also providing code reusability and precompiled performance."
+    }
+  ]
+}

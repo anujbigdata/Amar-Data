@@ -1,0 +1,113 @@
+---
+title: "Day 23: Numeric Functions — ROUND, TRUNCATE, MOD, CEIL, FLOOR, POWER & SQRT"
+description: "Master rounding with negative precisions, chopping decimals with TRUNCATE, splitting odd/even rows with MOD, negative-number CEIL vs FLOOR, and POWER/SQRT."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "numeric-functions", "round", "truncate", "mod", "ceil-floor"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 23
+---
+
+Imagine splitting dinner bills, rounding exam GPA scores, or calculating Uber surge pricing:
+- Your bank app rounds to 2 decimals (**`ROUND`**).
+- Store discounts sometimes chop extra paise straight off without rounding up (**`TRUNCATE`**).
+- Parking meters always round *up* to the next whole hour (**`CEIL`**), while loyalty levels always step *down* to completed tiers (**`FLOOR`**)!
+
+Let's master all **7 SQL Numeric Functions** — including the #1 negative-number trap people miss in interviews!
+
+---
+
+## 1. `ROUND()` vs `TRUNCATE()`: Precision Both Sides of the Decimal
+
+- **`ROUND(number, decimals)`:** Rounds **half away from zero** (`0` default decimals if omitted).
+  - Positive `decimals`: rounds **right** of the decimal point (`ROUND(56.3436, 2)` -> `56.34`, `ROUND(45.65, 1)` -> `45.7`).
+  - **Negative `decimals`:** rounds **left** of the decimal point (`-1` = nearest 10!):
+    - `ROUND(45.65, -1)` -> **`50`** (units digit `5 >= 5` rounds up)
+    - `ROUND(44.65, -1)` -> **`40`** (units digit `4 < 5` rounds down)
+    - `ROUND(563.3436, -1)` -> **`560`**
+    - `ROUND(-16.56, -1)` -> **`-20`**
+- **`TRUNCATE(number, decimals)`:** Simply **chops off** digits cleanly with zero rounding (`TRUNCATE(456.432, 2)` -> `456.43`, `TRUNCATE(456.556, -1)` -> **`450`**).
+
+---
+
+## 2. `CEIL()` vs `FLOOR()`: Avoid the Negative Trap!
+
+Think of a multi-story building with underground basement floors (`-1, -2, -3`):
+- **`CEIL(x)`** always moves **UP** on the number line to the next whole integer `>= x`.
+- **`FLOOR(x)`** always moves **DOWN** on the number line to the integer `<= x`.
+
+<Callout type="warning" title="Correction to Class PDF Slide (CEIL of -2.88)">
+  A typo in one PDF screenshot showed <code>CEIL(-2.88)</code> as <code>2</code>! On the real number line, <code>-3 &lt; -2.88 &lt; -2</code> — so the ceiling just <em>above</em> <code>-2.88</code> is <strong><code>-2</code></strong> (not <code>+2</code>!), while <code>FLOOR(-2.33)</code> drops down to <strong><code>-3</code></strong>. Verify this right now in the live SQL lab below!
+</Callout>
+
+### Practical Example: Rounding Up a 23.33% Hike
+```sql
+SELECT first_name, CEIL(salary + salary * 23.33 / 100) AS rounded_up_pay
+FROM employee;
+```
+
+---
+
+## 3. `MOD()`, `POWER()` & `SQRT()`
+
+- **`MOD(x, y)`:** Remainder after dividing `x` by `y` (`MOD(241, 2)` -> `1`).
+  - **Even rows:** `WHERE MOD(emp_id, 2) = 0` (`tom, andy, ram, john`).
+  - **Odd rows:** `WHERE NOT MOD(emp_id, 2) = 0` (`kelly, mike, anjel, rohan`).
+- **`POWER(a, b)`:** Raises `a` to exponent `b` (`POWER(3, 3)` -> `27`).
+- **`SQRT(x)`:** Square root (`SQRT(16)` -> `4`).
+
+---
+
+## 4. Interactive Numeric Functions Lab
+
+<SqlTryIt
+  title="Interactive Lab — ROUND, TRUNCATE, CEIL, FLOOR & MOD"
+  description="Test negative ROUND precision, verify CEIL(-2.88) = -2, filter even/odd rows with MOD, and calculate rounded hikes."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  salary INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 78000), (2, 'tom', 84200),
+  (3, 'mike',  98200), (4, 'andy', 42200),
+  (5, 'anjel', 42200), (6, 'ram',  64200),
+  (7, 'rohan', 84200), (8, 'john', 124200);
+  `}
+  initialSql={`SELECT\n  ROUND(56.3436, 2)      AS round_2,\n  ROUND(563.3436, -1)    AS round_neg1,\n  ROUND(-16.56, -1)      AS round_neg_val,\n  TRUNCATE(456.556, -1)  AS trunc_neg1,\n  CEIL(-2.88)            AS ceil_neg,\n  FLOOR(-2.33)           AS floor_neg,\n  POWER(3, 3)            AS cube_of_3,\n  SQRT(16)               AS sqrt_16;`}
+  presets={[
+    {
+      label: "All Numeric Edge Cases",
+      sql: "SELECT\n  ROUND(45.65, -1) AS r_45_65,\n  ROUND(44.65, -1) AS r_44_65,\n  TRUNCATE(456.432, 2) AS t_pos,\n  TRUNCATE(456.556, -1) AS t_neg,\n  CEIL(2.88) AS c_pos,\n  CEIL(-2.88) AS c_neg,\n  FLOOR(2.33) AS f_pos,\n  FLOOR(-2.33) AS f_neg;",
+      note: "Observe negative rounding (-1) and verify CEIL(-2.88) = -2 vs FLOOR(-2.33) = -3!"
+    },
+    {
+      label: "Even Row IDs (MOD = 0)",
+      sql: "SELECT emp_id, first_name FROM employee\nWHERE MOD(emp_id, 2) = 0;",
+      note: "Returns Tom (2), Andy (4), Ram (6), John (8)."
+    },
+    {
+      label: "Odd Row IDs (NOT MOD = 0)",
+      sql: "SELECT emp_id, first_name FROM employee\nWHERE NOT MOD(emp_id, 2) = 0;",
+      note: "Returns Kelly (1), Mike (3), Anjel (5), Rohan (7)."
+    },
+    {
+      label: "23.33% Hike with CEIL()",
+      sql: "SELECT first_name, salary,\n  CEIL(salary + salary * 23.33 / 100.0) AS incremented_ceil\nFROM employee;",
+      note: "Rounds every employee's 23.33% raise cleanly up to the next integer."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Negative `decimals` in `ROUND(n, -1)` / `TRUNCATE(n, -1)` operate on the tens/hundreds place left of the decimal point.
+- On negative numbers, `CEIL` moves toward `0` (`-2.88 -> -2`) while `FLOOR` moves further negative (`-2.33 -> -3`).
+- `MOD(x, 2) = 0` cleanly isolates even rows (`id % 2 = 0`).

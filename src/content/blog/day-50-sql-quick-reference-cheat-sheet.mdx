@@ -1,0 +1,156 @@
+---
+title: "Day 50: Complete SQL Quick Reference (SQL Quick Ref) & 50-Day Capstone Lab"
+description: "Bookmark this complete W3Schools SQL Quick Reference syntax cheat sheet covering every essential query, join, set operation, DML, DDL, view, and index command, plus test a 50-day capstone query live."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "sql-quick-ref", "cheat-sheet", "sql-references", "capstone"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 9
+moduleTitle: "SQL Syntax Polish & Complete Dialect References"
+lessonNumber: 50
+---
+
+Congratulations on reaching **Day 50**!! Over Modules 1 through 9, you have progressed from *"What is Data?"* all the way through ER modeling, Joins, Subqueries, Window Functions, Indexing, Views, SQL Injection Defense, and multi-engine Reference Guides.
+
+Keep this **SQL Quick Reference (`SQL Quick Ref`)** bookmarked as your 60-second revision sheet before coding interviews, university exams, and live production analytics!
+
+---
+
+## 1. Quick Reference: Selecting, Filtering & Combining Data
+
+| Command | Ready-to-Use Template |
+| --- | --- |
+| **`SELECT` / `SELECT *`** | `SELECT col1, col2 FROM table_name;` • `SELECT * FROM table_name;` |
+| **`SELECT DISTINCT`** | `SELECT DISTINCT col1 FROM table_name;` |
+| **`WHERE` + `AND` / `OR`** | `SELECT col1 FROM table_name WHERE cond1 AND (cond2 OR cond3);` |
+| **`BETWEEN` / `IN` / `LIKE`** | `WHERE price BETWEEN 100 AND 500;` • `WHERE city IN ('Pune', 'Kochi');` • `WHERE name LIKE 'An%';` |
+| **`ORDER BY`** | `SELECT col1 FROM table_name ORDER BY col1 ASC, col2 DESC;` |
+| **`SELECT TOP` / `LIMIT`** | SQL Server: `SELECT TOP 5 * FROM tbl;` • MySQL/Postgres/SQLite: `LIMIT 5;` |
+| **`AS` (Column / Table Alias)** | `SELECT col_name AS clean_name FROM table_name AS t;` |
+| **`GROUP BY` & `HAVING`** | `SELECT dept, COUNT(*) FROM emp WHERE active = 1 GROUP BY dept HAVING COUNT(*) > 5;` |
+| **`INNER` / `LEFT` / `RIGHT` / `FULL JOIN`** | `SELECT * FROM a INNER JOIN b ON a.id = b.a_id;` *(swap `INNER` for `LEFT`, `RIGHT`, or `FULL OUTER`)* |
+| **`UNION` / `UNION ALL`** | `SELECT city FROM customers UNION SELECT city FROM suppliers;` *(add `ALL` to keep duplicates)* |
+| **`EXISTS`** | `SELECT name FROM suppliers s WHERE EXISTS (SELECT 1 FROM products p WHERE p.sup_id = s.id);` |
+
+---
+
+## 2. Quick Reference: Writing Data, Copying Tables & Schema DDL
+
+| Command | Ready-to-Use Template |
+| --- | --- |
+| **`INSERT INTO`** | `INSERT INTO tbl (col1, col2) VALUES ('val1', 100);` |
+| **`UPDATE`** | `UPDATE tbl SET col1 = 'new_val' WHERE id = 1;` *(NEVER forget `WHERE`!)* |
+| **`DELETE` / `TRUNCATE TABLE`** | `DELETE FROM tbl WHERE id = 1;` • Delete all rows fast: `TRUNCATE TABLE tbl;` |
+| **`SELECT INTO`** | SQL Server/Postgres: `SELECT * INTO backup_tbl FROM main_tbl WHERE 1 = 0;` *(MySQL/SQLite: `CREATE TABLE backup_tbl AS SELECT ...`)* |
+| **`CREATE / DROP DATABASE`** | `CREATE DATABASE analytics_db;` • `DROP DATABASE old_db;` |
+| **`CREATE / DROP TABLE`** | `CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(80));` • `DROP TABLE t;` |
+| **`ALTER TABLE`** | `ALTER TABLE t ADD email VARCHAR(100);` • `ALTER TABLE t DROP COLUMN old_col;` |
+| **`CREATE INDEX` / `DROP INDEX`** | `CREATE UNIQUE INDEX idx_email ON users (email);` • `DROP INDEX idx_email ON users;` *(dialect differs!)* |
+| **`CREATE VIEW`** | `CREATE VIEW active_users AS SELECT id, name FROM users WHERE active = 1;` |
+
+---
+
+## 3. 30-Second Pre-Interview Revision Cards
+
+<ConceptCards
+  title="Mastery Checklist Across All 50 Days"
+  subtitle="Click each card to review the most commonly tested SQL interview distinctions."
+  cards={[
+    {
+      term: "Execution Order",
+      badge: "FROM -> WHERE -> GROUP -> HAVING -> SELECT -> ORDER -> LIMIT",
+      summary: "Knowing execution order explains why WHERE cannot use aggregate functions or SELECT column aliases, while HAVING and ORDER BY can!",
+      example: "FROM orders WHERE status='Paid' GROUP BY city HAVING SUM(amt) > 5000 ORDER BY total DESC LIMIT 5;"
+    },
+    {
+      term: "DELETE vs TRUNCATE vs DROP",
+      badge: "DML vs DDL",
+      summary: "DELETE filters row-by-row and can roll back; TRUNCATE clears all rows fast keeping table schema; DROP erases data AND schema!",
+      example: "DELETE FROM orders WHERE id = 9; | TRUNCATE TABLE staging_orders; | DROP TABLE staging_orders;"
+    },
+    {
+      term: "GROUP BY vs Window OVER()",
+      badge: "Collapse vs Keep Rows",
+      summary: "GROUP BY shrinks 100 rows into 5 category totals. OVER (PARTITION BY ...) keeps all 100 rows intact with team averages & ranks attached!",
+      example: "SELECT name, dept, DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) FROM emp;"
+    },
+    {
+      term: "Security & Performance Golden Pair",
+      badge: "Indexes + Prepared Statements",
+      summary: "Index selective WHERE/JOIN columns to turn full table SCAN into fast SEARCH, and NEVER concatenate user input—always bind parameters!",
+      example: "CREATE INDEX idx_cust_city ON customers(city); | PREPARE: WHERE user_id = ?"
+    }
+  ]}
+/>
+
+---
+
+## 4. Day 50 Capstone Lab — Combine Joins, Nulls, Aggregation & Window Ranking!
+
+Run the **50-Day Finale Query** below combining **3-Table Joins**, **`COALESCE()`**, **`GROUP BY`**, **`HAVING`**, and **`RANK() OVER()`** on an Indian retail marketplace database:
+
+<SqlTryIt
+  title="Day 50 Capstone — Top Cities & Ranked Sellers Across Marketplace Data"
+  setupSql={`
+    CREATE TABLE buyers (buyer_id INTEGER PRIMARY KEY, name TEXT, city TEXT);
+    CREATE TABLE sellers (seller_id INTEGER PRIMARY KEY, store_name TEXT);
+    CREATE TABLE purchases (
+      order_id INTEGER PRIMARY KEY,
+      buyer_id INTEGER,
+      seller_id INTEGER,
+      subtotal INTEGER,
+      discount INTEGER
+    );
+    INSERT INTO buyers VALUES
+      (1, 'Aarav', 'Bengaluru'),
+      (2, 'Meera', 'Mumbai'),
+      (3, 'Karan', 'Bengaluru'),
+      (4, 'Neha', 'Pune');
+    INSERT INTO sellers VALUES
+      (10, 'Deccan Roasters'),
+      (20, 'Konkan Mart');
+    INSERT INTO purchases VALUES
+      (1001, 1, 10, 1200, 100),
+      (1002, 2, 10, 1800, NULL),
+      (1003, 3, 20, 2400, 200),
+      (1004, 4, 20, 950, NULL),
+      (1005, 1, 20, 1500, 150);
+  `}
+  initialSql={`WITH city_sales AS (
+  SELECT
+    b.city,
+    s.store_name,
+    COUNT(p.order_id) AS order_count,
+    SUM(p.subtotal - COALESCE(p.discount, 0)) AS net_revenue
+  FROM purchases AS p
+  INNER JOIN buyers  AS b ON p.buyer_id  = b.buyer_id
+  INNER JOIN sellers AS s ON p.seller_id = s.seller_id
+  GROUP BY b.city, s.store_name
+  HAVING SUM(p.subtotal - COALESCE(p.discount, 0)) >= 900
+)
+SELECT
+  city,
+  store_name,
+  order_count,
+  net_revenue,
+  RANK() OVER (ORDER BY net_revenue DESC) AS revenue_rank
+FROM city_sales;`}
+  presets={[
+    {
+      label: "Run Full 50-Day Capstone Query",
+      sql: `WITH city_sales AS (\n  SELECT\n    b.city,\n    s.store_name,\n    COUNT(p.order_id) AS order_count,\n    SUM(p.subtotal - COALESCE(p.discount, 0)) AS net_revenue\n  FROM purchases AS p\n  INNER JOIN buyers  AS b ON p.buyer_id  = b.buyer_id\n  INNER JOIN sellers AS s ON p.seller_id = s.seller_id\n  GROUP BY b.city, s.store_name\n  HAVING SUM(p.subtotal - COALESCE(p.discount, 0)) >= 900\n)\nSELECT\n  city,\n  store_name,\n  order_count,\n  net_revenue,\n  RANK() OVER (ORDER BY net_revenue DESC) AS revenue_rank\nFROM city_sales;`
+    },
+    {
+      label: "Quick Ref Schema Check (EXPLAIN)",
+      sql: `CREATE INDEX IF NOT EXISTS idx_purchases_buyer ON purchases(buyer_id);\nEXPLAIN QUERY PLAN SELECT * FROM purchases WHERE buyer_id = 1;`
+    }
+  ]}
+/>
+
+---
+
+## Course Complete — Modules 1–9 (`Day 1` to `Day 50`)!
+
+You now have complete mastery across **SQL Tutorial**, **SQL Database Administration**, **Window Functions**, **Security**, and all **SQL Dialect Reference Guides**. Head to **[SQL Basics Quizzes](/quizzes)** to lock in all `250` practice questions!

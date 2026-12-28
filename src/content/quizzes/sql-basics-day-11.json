@@ -1,0 +1,78 @@
+{
+  "title": "Day 11: WHERE Clause — Relational & Logical Operators",
+  "description": "Filter exact rows with comparison operators (=, !=, <>, >, <), alphabetical & date comparisons, and combine multi-rule filters using AND, OR, and NOT.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 3,
+  "moduleTitle": "Filtering, Concatenation & Query Operators",
+  "lessonNumber": 11,
+  "lessonSlug": "day-11-relational-and-logical-operators",
+  "questions": [
+    {
+      "id": "d11-q1",
+      "question": "Which comparison operators both test for 'not equal to' in SQL?",
+      "options": [
+        "`=` and `==`",
+        "`!=` and `<>`",
+        "`!<` and `!>`",
+        "`NOT=` and `!==`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Standard SQL uses `<>` and most SQL engines (including MySQL and SQLite) also accept `!=`. Both mean 'not equal to'."
+    },
+    {
+      "id": "d11-q2",
+      "question": "On rows with `name` values `John`, `Mike`, `Kate`, and `Andy`, what does `SELECT * FROM student WHERE name > 'John';` compare?",
+      "options": [
+        "Word length (longer names first)",
+        "Primary key order (`s_id`)",
+        "Alphabetical / ASCII lexicographical order (strings after `'John'`, i.e., `Kate` and `Mike`)",
+        "Age descending"
+      ],
+      "correctIndex": 2,
+      "explanation": "When comparing strings with `>` or `<`, SQL checks alphabetical (ASCII/collation) order character by character. `'K...'` (`Kate`) and `'M...'` (`Mike`) come after `'John'`, while `'Andy'` comes before `'John'`."
+    },
+    {
+      "id": "d11-q3",
+      "question": "Which students are returned when `age = 23` and you run `WHERE NOT age > 22` vs `WHERE age != 22`?",
+      "options": [
+        "Both return the exact same rows",
+        "`NOT age > 22` keeps rows where `age <= 22`, whereas `age != 22` keeps every age except `22` (including `23`)",
+        "`NOT age > 22` causes a syntax error",
+        "Both exclude `age = 20`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`NOT (age > 22)` flips `age > 22` into `age <= 22` (ages 20, 21, 22). It does NOT remove 22! To exclude only age 22 while keeping 23, write `age != 22` or `age <> 22`."
+    },
+    {
+      "id": "d11-q4",
+      "question": "In `WHERE NOT s_id < 4 AND (age < 22 OR grade > 80)`, why are the parentheses around `OR` important?",
+      "options": [
+        "Without parentheses, `AND` binds tighter than `OR`, which changes which rows get paired with `NOT s_id < 4`",
+        "Parentheses sort the result ascending",
+        "SQL requires parentheses around every single column name",
+        "Parentheses convert strings to dates"
+      ],
+      "correctIndex": 0,
+      "explanation": "`NOT` runs first, then `AND`, and finally `OR`. Parentheses force the `OR` condition (`age < 22 OR grade > 80`) to be evaluated together before applying `AND NOT s_id < 4`."
+    },
+    {
+      "id": "d11-q5",
+      "question": "Why does `WHERE doj > '2020-12-26'` exclude rows where `doj` is `NULL`?",
+      "options": [
+        "`NULL` equals `'1900-01-01'`",
+        "Any comparison with `NULL` (`> `, `<`, `=`) evaluates to UNKNOWN, not TRUE",
+        "SQL automatically deletes `NULL` dates",
+        "Only `DATE` columns with hyphens can be compared"
+      ],
+      "correctIndex": 1,
+      "explanation": "`NULL` represents a missing or unknown value. Comparing an unknown date against `'2020-12-26'` yields UNKNOWN, and `WHERE` only keeps rows where the condition evaluates strictly to TRUE."
+    }
+  ]
+}

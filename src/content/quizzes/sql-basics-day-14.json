@@ -1,0 +1,78 @@
+{
+  "title": "Day 14: Pattern Matching with the LIKE Operator (% & _ Wildcards)",
+  "description": "Search partial names, exact character positions, email fragments, February hires, and 6-digit salaries using SQL LIKE wildcards % and _.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 3,
+  "moduleTitle": "Filtering, Concatenation & Query Operators",
+  "lessonNumber": 14,
+  "lessonSlug": "day-14-like-operator-wildcards",
+  "questions": [
+    {
+      "id": "d14-q1",
+      "question": "In SQL `LIKE` patterns, what is the exact difference between `%` and `_`?",
+      "options": [
+        "`%` matches numbers only; `_` matches letters only",
+        "`%` matches zero, one, or many characters; `_` matches **exactly one** single character",
+        "`_` skips the rest of the string; `%` matches one space",
+        "They behave identically in every query"
+      ],
+      "correctIndex": 1,
+      "explanation": "Think of `_` as one single blank Scrabble tile (must be filled by 1 character), while `%` is a flexible wildcard stretching to 0, 1, or 100 characters."
+    },
+    {
+      "id": "d14-q2",
+      "question": "Which pattern finds employees whose **first name is at least 3 characters long and starts with `'r'`**?",
+      "options": [
+        "`LIKE 'r%'`",
+        "`LIKE 'r__'`",
+        "`LIKE 'r__%'`",
+        "`LIKE '_r%'`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`r` matches the first letter, the two underscores `__` force at least 2 more characters (total minimum 3), and `%` allows any additional letters after that (`ram` and `rohan`). `r__` without `%` would only match *exactly* 3-letter names!"
+    },
+    {
+      "id": "d14-q3",
+      "question": "What does `WHERE hire_date LIKE '____-02%'` search for?",
+      "options": [
+        "Anyone hired on day `02` of any month",
+        "Anyone hired in **February** (`-02`) of any 4-digit year",
+        "Anyone hired before 2020",
+        "Anyone whose salary starts with `2`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Each `_` matches one digit of the 4-digit year (`YYYY`), `-02` locks the month to February, and `%` matches `-DD` (any day of the month)."
+    },
+    {
+      "id": "d14-q4",
+      "question": "Which pattern matches employees whose **last name has `'a'` twice** (not necessarily next to each other)?",
+      "options": [
+        "`LIKE '%aa%'`",
+        "`LIKE '%a%a%'`",
+        "`LIKE '_a_a'`",
+        "`LIKE 'a%a'`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`%a%a%` says: anything before the first `a`, the first `a`, anything (or nothing) in between, the second `a`, and anything after—matching `sharma` cleanly!"
+    },
+    {
+      "id": "d14-q5",
+      "question": "What does `WHERE salary LIKE '______'` (6 underscores) return from our 8-row `employee` table?",
+      "options": [
+        "Employees whose salary ends with 6 zeroes",
+        "Employees earning an exact **6-digit salary** (`john`, `124200`)",
+        "All employees because numbers can't use `LIKE`",
+        "Employees earning less than 60,000"
+      ],
+      "correctIndex": 1,
+      "explanation": "Six consecutive underscores (`______`) require a value with **exact length 6**, matching `124200` (`john`), while 5-digit salaries like `78000` have only 5 characters and do not match."
+    }
+  ]
+}

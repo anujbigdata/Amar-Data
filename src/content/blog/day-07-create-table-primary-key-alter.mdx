@@ -1,0 +1,157 @@
+---
+title: "Day 7: Creating Tables, Primary Keys & ALTER TABLE (ADD, DROP, MODIFY)"
+description: "Create databases and tables, inspect schema definitions with DESCRIBE, define primary keys in two ways, and alter columns with ADD, DROP, and MODIFY."
+pubDate: "2026-12-20"
+author: "Anuj Singh"
+tags: ["sql-basics", "create-table", "primary-key", "alter-table"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "6 min read"
+course: "sql-basics"
+moduleNumber: 2
+moduleTitle: "SQL Building Blocks, Keys & Table Operations"
+lessonNumber: 7
+---
+
+In Day 6 we learned SQL data types and constraints. Today we build a real database and `student` table step by step, inspect its schema, and modify columns with `ALTER TABLE`.
+
+## Target Table (`student`)
+
+| S_ID | NAME | AGE | GRADE |
+| --- | --- | --- | --- |
+| 1 | JOHN | 21 | 72 |
+| 2 | MIKE | 20 | 68 |
+| 3 | KATE | 22 | 86 |
+| 4 | ANDY | 21 | 94 |
+
+## Step 1: Create and Select the Database
+
+```sql
+CREATE DATABASE rooman;
+USE rooman;
+-- Output: Database changed
+```
+
+Remember: always select the database with `USE` before creating tables inside it.
+
+## Step 2: Create the `student` Table
+
+```sql
+CREATE TABLE student (
+  s_id TINYINT PRIMARY KEY,
+  name VARCHAR(10) NOT NULL,
+  age TINYINT CHECK (age > 18),
+  grade DECIMAL(4,2) DEFAULT 0.0
+);
+```
+
+<Callout type="note" title="Precision Note on DECIMAL">
+  <code>DECIMAL(4,2)</code> reserves <strong>4 total digits</strong> with <strong>2 digits after the decimal point</strong> (allowing values like <code>72.00</code> and <code>98.90</code> up to <code>99.99</code>). If a table specifies <code>DECIMAL(2,2)</code>, values ≥ 1.00 would overflow because 2 total digits leave zero digits before the decimal!
+</Callout>
+
+## Step 3: Inspect Structure with `DESCRIBE`
+
+```sql
+DESCRIBE student;
+```
+
+```text
++-------+--------------+------+-----+---------+-------+
+| Field | Type         | Null | Key | Default | Extra |
++-------+--------------+------+-----+---------+-------+
+| s_id  | tinyint      | NO   | PRI | NULL    |       |
+| name  | varchar(10)  | NO   |     | NULL    |       |
+| age   | tinyint      | YES  |     | NULL    |       |
+| grade | decimal(4,2) | YES  |     | 0.00    |       |
++-------+--------------+------+-----+---------+-------+
+```
+
+Reading each column in `DESCRIBE`:
+- **`s_id`:** `TINYINT` integer; `Null = NO` and `Key = PRI` because it is the `PRIMARY KEY`.
+- **`name`:** `VARCHAR(10)` string; `Null = NO` because of `NOT NULL`.
+- **`age`:** `TINYINT`; `Null = YES`, `Default = NULL` (no `NOT NULL` or `DEFAULT` specified).
+- **`grade`:** `DECIMAL(4,2)`; `Null = YES`, `Default = 0.00` because of `DEFAULT 0.0`.
+
+## Two Ways to Define a Primary Key
+
+### Method 1 — Column-Level Constraint
+```sql
+CREATE TABLE student (
+  s_id TINYINT PRIMARY KEY,
+  name VARCHAR(10) NOT NULL,
+  age TINYINT CHECK (age > 18),
+  grade DECIMAL(4,2) DEFAULT 0.0
+);
+```
+
+### Method 2 — Table-Level Constraint
+```sql
+CREATE TABLE student (
+  s_id TINYINT,
+  name VARCHAR(10) NOT NULL,
+  age TINYINT CHECK (age > 18),
+  grade DECIMAL(4,2) DEFAULT 0.0,
+  PRIMARY KEY (s_id)
+);
+```
+
+Both produce the exact same single-column primary key (`Method 2` also extends directly to multi-column composite keys!).
+
+---
+
+## Step 4: Modifying Existing Tables with `ALTER TABLE`
+
+Once a table already exists, `ALTER TABLE` lets you add, drop, or modify columns:
+
+```sql
+-- 1. Add a new column
+ALTER TABLE student ADD contact_num INT NOT NULL;
+
+-- 2. Drop an existing column
+ALTER TABLE student DROP contact_num;
+
+-- 3. Modify a column's data type and constraint
+ALTER TABLE student MODIFY age SMALLINT NOT NULL;
+```
+
+### Example Walkthrough
+
+1. **Adding `contact_num`:**
+   ```sql
+   ALTER TABLE student ADD contact_num INT NOT NULL;
+   DESCRIBE student;
+   ```
+   `DESCRIBE` now shows a 5th row: `contact_num | int | NO | | NULL |`.
+
+2. **Dropping `contact_num`:**
+   ```sql
+   ALTER TABLE student DROP contact_num;
+   DESCRIBE student;
+   ```
+   The table returns to its original 4 columns (`s_id`, `name`, `age`, `grade`).
+
+3. **Modifying `age` to `SMALLINT NOT NULL`:**
+   ```sql
+   ALTER TABLE student MODIFY age SMALLINT NOT NULL;
+   DESCRIBE student;
+   ```
+   In the `age` row, `Type` updates from `tinyint` to `smallint` and `Null` flips from `YES` to `NO`.
+
+<SqlTryIt
+  title="Try It Live: Inspect & Alter the Student Table Schema"
+  description="In browser SQLite (equivalent to MySQL's DESCRIBE), PRAGMA table_info(student) reveals column types, nullability, defaults, and Primary Key flags! Try adding a column and inspecting again."
+  setupSql={`CREATE TABLE student (
+    s_id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    age INTEGER CHECK (age > 18),
+    grade REAL DEFAULT 0.0
+  );
+  INSERT INTO student (s_id, name, age, grade) VALUES
+    (1, 'JOHN', 21, 72.00),
+    (2, 'MIKE', 20, 68.00);`}
+  initialSql={`PRAGMA table_info(student);`}
+  presets={[
+    { label: "Inspect Schema (DESCRIBE)", sql: "PRAGMA table_info(student);", note: "Notice pk=1 on s_id, notnull=1 on name, and dflt_value='0.0' on grade!" },
+    { label: "ALTER TABLE ADD Column", sql: "ALTER TABLE student ADD contact_num TEXT DEFAULT 'Not Provided';\nSELECT * FROM student;", note: "Adds a new column to the existing table without losing John or Mike's rows." },
+    { label: "ALTER TABLE DROP Column", sql: "ALTER TABLE student DROP COLUMN grade;\nPRAGMA table_info(student);", note: "Drops the grade column and confirms only 3 columns remain." }
+  ]}
+/>

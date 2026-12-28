@@ -1,0 +1,78 @@
+{
+  "title": "Day 50: SQL Quick Reference & 50-Day Course Capstone",
+  "description": "Verify mastery over the W3Schools SQL Quick Reference commands and full 50-day query execution & optimization concepts.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 9,
+  "moduleTitle": "SQL Syntax Polish & Complete Dialect References",
+  "lessonNumber": 50,
+  "lessonSlug": "day-50-sql-quick-reference-cheat-sheet",
+  "questions": [
+    {
+      "id": "d50-q1",
+      "question": "According to SQL's logical execution order, why can **`ORDER BY`** reference a `SELECT` column alias (like `net_revenue`), while **`WHERE`** cannot?",
+      "options": [
+        "Because `WHERE` runs near the beginning (right after `FROM`), BEFORE `SELECT` computes aliases, whereas `ORDER BY` runs after `SELECT`",
+        "Because `WHERE` can only compare numbers",
+        "Because `ORDER BY` automatically creates a table index",
+        "Because aliases only exist inside stored procedures"
+      ],
+      "correctIndex": 0,
+      "explanation": "Logical evaluation flows `FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT`. Thus `WHERE` does not yet know column aliases created in `SELECT`."
+    },
+    {
+      "id": "d50-q2",
+      "question": "Which command quickly empties every row of a staging table cleanly while keeping the table schema ready for tomorrow's batch load?",
+      "options": [
+        "`DROP TABLE staging_orders;`",
+        "`TRUNCATE TABLE staging_orders;`",
+        "`REMOVE ALL staging_orders;`",
+        "`ALTER TABLE staging_orders DROP ROWS;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`TRUNCATE TABLE` removes all rows rapidly while retaining the columns, types, and indexes (`DROP TABLE` removes the table itself)."
+    },
+    {
+      "id": "d50-q3",
+      "question": "Which pairing prevents BOTH full-table performance scans AND SQL Injection in production web apps?",
+      "options": [
+        "`SELECT *` + `DISTINCT`",
+        "**Indexes (`CREATE INDEX`)** on selective filter/join columns + **Parameterized Queries / Prepared Statements (`?`)**",
+        "String concatenation (`+`) + `UNION ALL`",
+        "`DROP VIEW` + `FULL OUTER JOIN`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Indexes accelerate lookups from full `SCAN` to indexed `SEARCH`, and bound parameters separate code from untrusted input to stop SQL Injection completely."
+    },
+    {
+      "id": "d50-q4",
+      "question": "If you need to **combine rows from two identical SELECT outputs** without paying the sorting/deduplication cost of `UNION`, which Quick Ref statement should you pick?",
+      "options": [
+        "`INNER JOIN`",
+        "`UNION ALL`",
+        "`CROSS JOIN`",
+        "`EXISTS`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`UNION ALL` stacks result sets directly without checking for or removing duplicates, making it faster when duplicates don't matter or cannot occur."
+    },
+    {
+      "id": "d50-q5",
+      "question": "When calculating `SUM(subtotal - discount)` where `discount` can be `NULL` for some orders, what happens if you forget `COALESCE(discount, 0)`?",
+      "options": [
+        "`subtotal - NULL` evaluates to **`NULL`** for every row missing a discount, silently dropping that order from the sum!",
+        "SQL automatically treats `NULL` as `0` during subtraction",
+        "SQL throws an arithmetic overflow error",
+        "SQL replaces `subtotal` with `discount`"
+      ],
+      "correctIndex": 0,
+      "explanation": "Any arithmetic with `NULL` (`1800 - NULL`) produces `NULL`, and `SUM()` skips `NULL` cells—so wrapping `COALESCE(discount, 0)` protects your revenue totals!"
+    }
+  ]
+}

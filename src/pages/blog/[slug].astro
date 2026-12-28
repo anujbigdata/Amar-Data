@@ -1,0 +1,325 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Navbar from '../../components/layout/Navbar.astro';
+import Footer from '../../components/layout/Footer.astro';
+import Callout from '../../components/mdx/Callout.astro';
+import PracticeLink from '../../components/mdx/PracticeLink.astro';
+import MermaidBlock from '../../components/mdx/MermaidBlock.astro';
+import SqlTryIt from '../../components/mdx/SqlTryIt.astro';
+import ConceptCards from '../../components/mdx/ConceptCards.astro';
+import ConstraintSimulator from '../../components/mdx/ConstraintSimulator.astro';
+import WildcardLab from '../../components/mdx/WildcardLab.astro';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog')).filter(
+    (post) => !post.data.draft && !post.data.isPlaceholder
+  );
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+
+const allQuizzes = (await getCollection('quizzes')).filter(
+  (q) => !q.data.isPlaceholder
+);
+const matchingQuiz = allQuizzes.find((q) => q.data.lessonSlug === post.id) ?? null;
+
+let prevPost = null;
+let nextPost = null;
+let totalCourseLessons = 0;
+
+if (post.data.course) {
+  const coursePosts = (await getCollection('blog'))
+    .filter(
+      (entry) =>
+        !entry.data.draft &&
+        !entry.data.isPlaceholder &&
+        entry.data.course === post.data.course
+    )
+    .sort((a, b) => (a.data.lessonNumber ?? 999) - (b.data.lessonNumber ?? 999));
+
+  totalCourseLessons = coursePosts.length;
+  const idx = coursePosts.findIndex((entry) => entry.id === post.id);
+  if (idx > 0) prevPost = coursePosts[idx - 1];
+  if (idx >= 0 && idx + 1 < coursePosts.length) nextPost = coursePosts[idx + 1];
+}
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <Navbar />
+
+  <main class="flex-1 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+    <div class="grid gap-10 lg:grid-cols-12">
+      <!-- Main Article -->
+      <article class="lg:col-span-8 min-w-0">
+        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+          {
+            post.data.course === 'sql-basics' ? (
+              <a
+                href="/courses/sql-basics"
+                class="inline-flex items-center gap-1.5 text-indigo-600 hover:underline dark:text-cyan-400"
+              >
+                &larr; SQL Basics Course
+              </a>
+            ) : (
+              <a
+                href="/blog"
+                class="inline-flex items-center gap-1.5 text-zinc-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-cyan-400"
+              >
+                &larr; Back to Blog
+              </a>
+            )
+          }
+
+          {
+            post.data.moduleNumber && post.data.moduleTitle && (
+              <span class="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                Module {post.data.moduleNumber}: {post.data.moduleTitle}
+              </span>
+            )
+          }
+
+          {
+            post.data.lessonNumber && totalCourseLessons > 0 && (
+              <span class="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 font-mono text-[11px] text-indigo-600 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300">
+                Day {post.data.lessonNumber} of {totalCourseLessons}
+              </span>
+            )
+          }
+        </div>
+
+        <header class="mt-5 border-b border-zinc-200 pb-6 dark:border-zinc-800">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <time datetime={post.data.pubDate.toISOString()}>
+              {post.data.pubDate.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+              })}
+            </time>
+            <span>•</span>
+            <span class="font-medium text-zinc-700 dark:text-zinc-200">
+              By {post.data.author}
+            </span>
+            {post.data.readingTime && (
+              <>
+                <span>•</span>
+                <span>{post.data.readingTime}</span>
+              </>
+            )}
+          </div>
+
+          <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
+            {post.data.title}
+          </h1>
+          <p class="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
+            {post.data.description}
+          </p>
+        </header>
+
+        <!-- Mobile Table of Contents -->
+        {
+          tocHeadings.length > 0 && (
+            <details class="mt-6 rounded-xl border border-zinc-200 bg-white p-4 lg:hidden dark:border-zinc-800 dark:bg-[#111114]">
+              <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+                On This Page
+              </summary>
+              <nav class="mt-3 space-y-2 text-xs" aria-label="Mobile table of contents">
+                {tocHeadings.map((heading) => (
+                  <a
+                    href={`#${heading.slug}`}
+                    class:list={[
+                      'block text-zinc-600 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-cyan-300',
+                      heading.depth === 3 ? 'pl-4' : 'font-medium',
+                    ]}
+                  >
+                    {heading.text}
+                  </a>
+                ))}
+                {matchingQuiz && (
+                  <a
+                    href={`/quizzes/${matchingQuiz.id}`}
+                    class="block font-semibold text-indigo-600 dark:text-cyan-400"
+                  >
+                    Take Day {post.data.lessonNumber} Quiz ({matchingQuiz.data.questions.length} Qs) &rarr;
+                  </a>
+                )}
+              </nav>
+            </details>
+          )
+        }
+
+        <div
+          id="mdx-article-body"
+          class="prose prose-zinc max-w-none pt-8 dark:prose-invert prose-headings:scroll-mt-24 prose-pre:border prose-pre:border-zinc-200 dark:prose-pre:border-zinc-800"
+        >
+          <Content
+            components={{
+              Callout,
+              PracticeLink,
+              MermaidBlock,
+              SqlTryIt,
+              ConceptCards,
+              ConstraintSimulator,
+              WildcardLab,
+            }}
+          />
+        </div>
+
+        <!-- Link to Interactive Quiz inside Quizzes Hub -->
+        {
+          matchingQuiz && (
+            <section class="mt-12 relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-white p-6 sm:p-8 dark:border-cyan-500/25 dark:bg-[#111114]">
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-cyan-500/5 to-transparent" />
+              <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div class="space-y-1.5">
+                  <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-cyan-400">
+                    SQL Basics Quizzes • {matchingQuiz.data.questions.length} Questions
+                  </div>
+                  <h2 class="text-xl font-extrabold text-zinc-900 dark:text-zinc-50">
+                    Ready to test Day {post.data.lessonNumber}?
+                  </h2>
+                  <p class="text-sm text-zinc-600 dark:text-zinc-400">
+                    Take the interactive quiz in the Quizzes section for instant scoring, streaks, and detailed topic explanations.
+                  </p>
+                </div>
+
+                <a
+                  href={`/quizzes/${matchingQuiz.id}`}
+                  class="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:brightness-110"
+                >
+                  Start Day {post.data.lessonNumber} Quiz &rarr;
+                </a>
+              </div>
+            </section>
+          )
+        }
+
+        <!-- Previous / Next Lesson Navigation -->
+        {
+          (prevPost || nextPost) && (
+            <nav
+              aria-label="Lesson navigation"
+              class="mt-10 grid gap-4 sm:grid-cols-2 border-t border-zinc-200 pt-8 dark:border-zinc-800"
+            >
+              {prevPost ? (
+                <a
+                  href={`/blog/${prevPost.id}`}
+                  class="group rounded-2xl border border-zinc-200 bg-white p-4 transition hover:border-indigo-500/60 dark:border-zinc-800 dark:bg-[#111114] dark:hover:border-cyan-500/50"
+                >
+                  <div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                    &larr; Previous Lesson
+                  </div>
+                  <div class="mt-1 text-sm font-bold text-zinc-900 group-hover:text-indigo-600 dark:text-zinc-50 dark:group-hover:text-cyan-300">
+                    {prevPost.data.title}
+                  </div>
+                </a>
+              ) : (
+                <div />
+              )}
+
+              {nextPost && (
+                <a
+                  href={`/blog/${nextPost.id}`}
+                  class="group rounded-2xl border border-zinc-200 bg-white p-4 text-right transition hover:border-indigo-500/60 dark:border-zinc-800 dark:bg-[#111114] dark:hover:border-cyan-500/50"
+                >
+                  <div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                    Next Lesson &rarr;
+                  </div>
+                  <div class="mt-1 text-sm font-bold text-zinc-900 group-hover:text-indigo-600 dark:text-zinc-50 dark:group-hover:text-cyan-300">
+                    {nextPost.data.title}
+                  </div>
+                </a>
+              )}
+            </nav>
+          )
+        }
+      </article>
+
+      <!-- Table of Contents Sidebar -->
+      <aside class="hidden lg:block lg:col-span-4 min-w-0">
+        <div class="sticky top-24 space-y-6">
+          {
+            tocHeadings.length > 0 && (
+              <div class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111114]">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  On This Page
+                </h2>
+                <nav class="mt-3 space-y-2 text-sm" aria-label="Table of contents">
+                  {tocHeadings.map((heading) => (
+                    <a
+                      href={`#${heading.slug}`}
+                      class:list={[
+                        'block text-zinc-600 transition hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-cyan-300',
+                        heading.depth === 3 ? 'pl-4 text-xs' : 'font-medium',
+                      ]}
+                    >
+                      {heading.text}
+                    </a>
+                  ))}
+                  {matchingQuiz && (
+                    <a
+                      href={`/quizzes/${matchingQuiz.id}`}
+                      class="block pt-1 font-semibold text-indigo-600 transition hover:underline dark:text-cyan-400"
+                    >
+                      Take Day {post.data.lessonNumber} Quiz &rarr;
+                    </a>
+                  )}
+                </nav>
+              </div>
+            )
+          }
+
+          {
+            post.data.course === 'sql-basics' && (
+              <div class="rounded-2xl border border-zinc-200 bg-white p-5 space-y-3 dark:border-zinc-800 dark:bg-[#111114]">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-cyan-400">
+                  SQL Basics Course
+                </h3>
+                <p class="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  Part of Anuj Singh&rsquo;s {totalCourseLessons}-day SQL Basics curriculum. Practice concepts live above, then test yourself in SQL Basics Quizzes.
+                </p>
+                <div class="flex flex-col gap-2">
+                  {matchingQuiz && (
+                    <a
+                      href={`/quizzes/${matchingQuiz.id}`}
+                      class="inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-cyan-400"
+                    >
+                      Open Day {post.data.lessonNumber} Quiz &rarr;
+                    </a>
+                  )}
+                  <a
+                    href="/courses/sql-basics"
+                    class="inline-flex text-xs font-medium text-zinc-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-cyan-300"
+                  >
+                    View Full Course Roadmap &rarr;
+                  </a>
+                </div>
+              </div>
+            )
+          }
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <Footer />
+
+  <script>
+    import { renderMermaidDiagrams } from '../../lib/mermaidClient';
+
+    const container = document.getElementById('mdx-article-body');
+    if (container) {
+      void renderMermaidDiagrams(container);
+      window.addEventListener('amar-data-theme-changed', () => {
+        void renderMermaidDiagrams(container);
+      });
+    }
+  </script>
+</BaseLayout>

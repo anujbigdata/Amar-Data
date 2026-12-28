@@ -1,0 +1,115 @@
+---
+title: "Day 19: Cleaning Dirty Text with TRIM() and REPLACE()"
+description: "Strip accidental leading/trailing spaces and characters with TRIM, LTRIM, and RTRIM, and fix typos or reformat phone numbers cleanly using REPLACE."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "trim", "replace", "data-cleaning", "string-functions"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 19
+---
+
+Ask any data analyst what they spend 60% of their first week doing on a new dataset — it's **cleaning messy text**: users sign up with extra spaces (`"  kelly "`), misspell domains (`davis@gamil.com`), or type parentheses into phone numbers (`"(987)6783457"`).
+
+Before your `WHERE first_name = 'kelly'` filters fail silently because of an invisible trailing space, **`TRIM()`** and **`REPLACE()`** come to the rescue!
+
+---
+
+## 1. Stripping Edges Clean with `TRIM()`, `LTRIM()` & `RTRIM()`
+
+Think of **`TRIM()`** like scissors cutting jagged borders off the **left** and **right** edges of a photograph (without ever cutting through the middle!).
+
+In **MySQL** (and ANSI SQL), `TRIM` gives you three directional modes:
+```sql
+SELECT TRIM(LEADING  'D' FROM 'DAVID');  -- 'AVID' (front only)
+SELECT TRIM(TRAILING 'D' FROM 'DAVID');  -- 'DAVI' (back only)
+SELECT TRIM(BOTH     'D' FROM 'DAVID');  -- 'AVI'  (both ends)
+SELECT TRIM(' DAVID ');                  -- 'DAVID' (default: BOTH spaces)
+```
+You can also clean just one edge with **`LTRIM(str)`** (left) or **`RTRIM(str)`** (right), or fix dirty stored names permanently using `UPDATE`:
+```sql
+UPDATE employee SET first_name = TRIM(first_name);
+```
+
+<Callout type="note" title="MySQL vs SQLite Syntax for Specific Characters">
+  Standard SQL and MySQL use <code>TRIM(LEADING 'D' FROM 'DAVID')</code>. SQLite uses a shorter two-argument form: <code>TRIM('DAVID', 'D')</code>, <code>LTRIM('DAVID', 'D')</code>, and <code>RTRIM('DAVID', 'D')</code>! Notice <code>TRIM(' DAVID ')</code> (trimming spaces from both sides) works identically everywhere.
+</Callout>
+
+---
+
+## 2. Swapping & Deleting Substrings with `REPLACE()`
+
+While `TRIM()` only touches outer edges, **`REPLACE(input_string, target, replacement)`** scans **anywhere** inside the text and swaps *every* match:
+
+- `REPLACE('SOON', 'S', 'M')` -> `'MOON'`
+- `REPLACE('BOAT', 'B', 'FL')` -> `'FLOAT'`
+- `REPLACE('JACK AND JILL', 'J', 'H')` -> `'HACK AND HILL'`
+- `REPLACE('JACK AND JUE', 'J', 'BL')` -> **`'BLACK AND BLUE'`** *(Note: one PDF slide accidentally printed `'HACK AND HILL'` under Scenario 5, so remember `'J' -> 'BL'` actually creates `'BLACK AND BLUE'`!)*
+- **Fix misspelled email domains permanently:**
+  ```sql
+  UPDATE employee
+  SET email = REPLACE(email, 'gamil', 'gmail');
+  ```
+- **Strip formatting characters by nesting with empty string `''`:**
+  ```sql
+  SELECT REPLACE(REPLACE('(987)6783457', '(', ''), ')', '') AS clean_phone;
+  -- Inside-out: '(987)6783457' -> '987)6783457' -> '9876783457'
+  ```
+
+---
+
+## 3. Practice Cleaning Dirty Names, Emails & Phone Numbers Live
+
+Our sandbox table intentionally inserts dirty spaces (`'  kelly  '`), `'gamil'` typos (`tom@gamil.com`), and bracketed numbers so you can scrub them live!
+
+<SqlTryIt
+  title="Interactive Lab — TRIM & REPLACE Data Cleaning"
+  description="Inspect dirty spaces and email typos, normalize names with TRIM, fix gamil -> gmail, and strip phone brackets."
+  setupSql={`
+CREATE TABLE dirty_contacts (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  email TEXT,
+  phone TEXT
+);
+INSERT INTO dirty_contacts VALUES
+  (1, '  kelly  ', 'davis@gmail.com', '(987)6783457'),
+  (2, 'tom   ',    'tom@gamil.com',   '(800)5551234'),
+  (3, '  mike',    'mike@gamil.com',  '(912)4449988'),
+  (4, 'andy',      'andy@gmail.com',  '9998887776');
+  `}
+  initialSql={`SELECT\n  emp_id,\n  '[' || first_name || ']' AS raw_name,\n  '[' || TRIM(first_name) || ']' AS cleaned_name,\n  REPLACE(email, 'gamil', 'gmail') AS fixed_email,\n  REPLACE(REPLACE(phone, '(', ''), ')', '') AS clean_phone\nFROM dirty_contacts;`}
+  presets={[
+    {
+      label: "Scrub Dirty Table (Full Select)",
+      sql: "SELECT\n  emp_id,\n  '[' || first_name || ']' AS raw_name,\n  '[' || TRIM(first_name) || ']' AS trimmed_name,\n  REPLACE(email, 'gamil', 'gmail') AS fixed_email,\n  REPLACE(REPLACE(phone, '(', ''), ')', '') AS clean_phone\nFROM dirty_contacts;",
+      note: "Brackets reveal invisible leading/trailing spaces before and after TRIM!"
+    },
+    {
+      label: "Directional Trim ('DAVID')",
+      sql: "SELECT\n  LTRIM('DAVID', 'D') AS trim_leading,\n  RTRIM('DAVID', 'D') AS trim_trailing,\n  TRIM('DAVID', 'D')  AS trim_both,\n  TRIM('  DAVID  ')   AS trim_spaces;",
+      note: "Demonstrates LTRIM/RTRIM/TRIM edge removal (MySQL: TRIM(LEADING 'D' FROM 'DAVID'))."
+    },
+    {
+      label: "REPLACE Word Fun ('JACK AND JUE')",
+      sql: "SELECT\n  REPLACE('SOON', 'S', 'M') AS moon,\n  REPLACE('BOAT', 'B', 'FL') AS float_word,\n  REPLACE('JACK AND JILL', 'J', 'H') AS jack_hill,\n  REPLACE('JACK AND JUE', 'J', 'BL') AS black_blue;",
+      note: "All 4 classic text replacement drills running side by side."
+    },
+    {
+      label: "Mask 'a' -> '@' in Names",
+      sql: "SELECT TRIM(first_name) AS name,\n  REPLACE(TRIM(first_name), 'a', '@') AS styled\nFROM dirty_contacts;",
+      note: "First trims dirty spaces, then swaps every 'a' with '@'."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `TRIM()` removes unwanted outer edges (whitespace by default, or specific characters); `LTRIM`/`RTRIM` target one side.
+- `REPLACE(str, find, swap)` replaces **all** matches anywhere inside a string — pass `''` to delete unwanted characters like parentheses.
+- Combine `UPDATE table SET col = TRIM(col)` or `REPLACE(...)` to save cleaned values permanently.

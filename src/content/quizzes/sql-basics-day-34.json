@@ -1,0 +1,78 @@
+{
+  "title": "Day 34: Cross-Database Wildcards, SQL Comments & Operators",
+  "description": "Test bracket wildcards, MS Access tokens, -- and /* */ comments, and Bitwise / SOME operators.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 7,
+  "moduleTitle": "Advanced Querying — Sorting, Sets, Windows & Table Copying",
+  "lessonNumber": 34,
+  "lessonSlug": "day-34-cross-db-wildcards-comments-operators",
+  "questions": [
+    {
+      "id": "d34-q1",
+      "question": "In **SQL Server**, what does `WHERE CustomerName LIKE '[bsp]%'` search for?",
+      "options": [
+        "Names containing the exact word `'bsp'`",
+        "Names starting with the single letter **`b`**, **`s`**, OR **`p`**",
+        "Names ending in `b`, `s`, and `p` simultaneously",
+        "Names NOT starting with `b`, `s`, or `p`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Inside SQL Server / MS Access `LIKE` patterns, `[bsp]` matches **any single character listed inside the brackets** (`b`, `s`, or `p`). To negate brackets, write `[^bsp]%` (or `[!bsp]%` in Access)."
+    },
+    {
+      "id": "d34-q2",
+      "question": "Which wildcard symbol in **MS Access** represents **any single numeric digit** (`0–9`, such as `2#5` matching `205`–`295`)?",
+      "options": [
+        "`*`",
+        "`?`",
+        "`#`",
+        "`&`"
+      ],
+      "correctIndex": 2,
+      "explanation": "MS Access uses `*` for zero+ chars (like `%`), `?` for 1 char (like `_`), and **`#`** specifically for a single numeric digit (`0–9`)."
+    },
+    {
+      "id": "d34-q3",
+      "question": "When debugging a complex query, which comment syntax lets you temporarily disable just **one column or one condition in the middle of a line**?",
+      "options": [
+        "`-- ...`",
+        "`/* ... */` (multi-line / inline comment block)",
+        "`// ...`",
+        "`# ...`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because `--` disables everything right until the end of the line, placing `--` in the middle would cut off the rest of the line! Wrapping only a fragment in **`/* ... */`** cleanly hides just that slice."
+    },
+    {
+      "id": "d34-q4",
+      "question": "What does `SELECT 5 & 3;` evaluate to using SQL's **Bitwise AND (`&`)** operator?",
+      "options": [
+        "`8`",
+        "`1` (`5` is binary `101`, `3` is `011`, and only the 1s-place bit is `1` in both -> `001` = `1`)",
+        "`7`",
+        "`53`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Bitwise `&` checks binary digits bit-by-bit: `101 & 011` leaves only `001` (**`1`**). Bitwise OR `5 | 3` gives `111` (`7`)."
+    },
+    {
+      "id": "d34-q5",
+      "question": "In SQL logical operators, which keyword is an exact standard SQL synonym for `ANY` (`WHERE salary > SOME (...)`)?",
+      "options": [
+        "`EVERY`",
+        "`SOME`",
+        "`BOTH`",
+        "`EACH`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`SOME` and `ANY` mean the exact same thing in SQL: true if at least one value from the subquery satisfies the comparison."
+    }
+  ]
+}

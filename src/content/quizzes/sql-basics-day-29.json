@@ -1,0 +1,78 @@
+{
+  "title": "Day 29: HAVING Clause vs WHERE & Multi-Clause Execution Order",
+  "description": "Learn why WHERE fails on aggregates (Error 1054), filter summary buckets with HAVING, label groups with CASE, and master SQL execution order.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 5,
+  "moduleTitle": "Grouping, Having & Analytical Query Clauses",
+  "lessonNumber": 29,
+  "lessonSlug": "day-29-having-clause-vs-where-and-order",
+  "questions": [
+    {
+      "id": "d29-q1",
+      "question": "Why does `SELECT SUM(salary), AVG(salary) AS av FROM employee WHERE av > 60000 GROUP BY dept_id;` fail with `Unknown column 'av' in 'where clause'`?",
+      "options": [
+        "`AVG` only accepts integer aliases",
+        "**`WHERE` runs BEFORE `GROUP BY` and `SELECT`**, so neither group averages nor the `av` alias exist yet! You must use **`HAVING`** to filter groups.",
+        "`SUM` cannot appear beside `AVG`",
+        "`dept_id` must be ordered first"
+      ],
+      "correctIndex": 1,
+      "explanation": "SQL runs **`FROM` -> `WHERE` -> `GROUP BY` -> `HAVING` -> `SELECT` -> `ORDER BY`**. At `WHERE` time, individual rows haven't been grouped yet and `SELECT` aliases haven't been created."
+    },
+    {
+      "id": "d29-q2",
+      "question": "What is the exact functional difference between `WHERE` and `HAVING`?",
+      "options": [
+        "`WHERE` filters **individual rows before grouping**; `HAVING` filters **summarized groups after `GROUP BY`**",
+        "`HAVING` runs before `FROM`",
+        "`WHERE` supports `COUNT()` and `HAVING` does not",
+        "They are interchangeable aliases"
+      ],
+      "correctIndex": 0,
+      "explanation": "Remember: **`WHERE` filters rows** (no aggregate functions allowed), while **`HAVING` filters groups** created by `GROUP BY` (perfect for `AVG(salary) > 60000` or `COUNT(emp_id) > 1`)."
+    },
+    {
+      "id": "d29-q3",
+      "question": "What is the correct **written** order of clauses in a SQL query?",
+      "options": [
+        "`SELECT -> GROUP BY -> FROM -> WHERE -> HAVING -> ORDER BY`",
+        "`SELECT -> FROM -> WHERE -> GROUP BY -> HAVING -> ORDER BY`",
+        "`FROM -> SELECT -> WHERE -> HAVING -> GROUP BY`",
+        "`WHERE -> FROM -> SELECT -> HAVING -> ORDER BY`"
+      ],
+      "correctIndex": 1,
+      "explanation": "When *writing* SQL, always follow `SELECT -> FROM -> WHERE -> GROUP BY -> HAVING -> ORDER BY` (and optional `LIMIT`)."
+    },
+    {
+      "id": "d29-q4",
+      "question": "In our 8-row `employee` table, which department satisfies `HAVING COUNT(emp_id) > 1 AND AVG(salary) BETWEEN 50000 AND 60000`?",
+      "options": [
+        "Dept `20` (avg `104,200`)",
+        "Dept `40` (`2` employees: `42200` & `64200`, average `53,200`)",
+        "Dept `50` (`1` employee, avg `98,200`)",
+        "Dept `80` (`2` employees, avg `60,100`)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Dept `80` averages `60,100` (just above `60,000`!). Only Dept `40` (`anjel` + `ram`) has `> 1` employee AND an average salary strictly inside `[50000, 60000]` (`53,200`)."
+    },
+    {
+      "id": "d29-q5",
+      "question": "Which query finds the single department (`dept_id`) with the **highest headcount**?",
+      "options": [
+        "`SELECT dept_id, COUNT(emp_id) AS cn FROM employee GROUP BY dept_id ORDER BY cn DESC LIMIT 1;`",
+        "`SELECT MAX(dept_id) FROM employee HAVING COUNT(*);`",
+        "`SELECT dept_id FROM employee WHERE COUNT(emp_id) LIMIT 1;`",
+        "`SELECT TOP dept_id GROUP BY emp_id;`"
+      ],
+      "correctIndex": 0,
+      "explanation": "First count employees per department (`GROUP BY dept_id`), sort the counts from highest to lowest (`ORDER BY cn DESC`), and slice the top result (`LIMIT 1`)."
+    }
+  ]
+}

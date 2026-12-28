@@ -1,0 +1,159 @@
+---
+title: "Day 12: Arithmetic Operators, Precedence & Column Aliases"
+description: "Calculate bonuses, annual/half-yearly pay, percentages, and remainders on the fly using +, -, *, /, %, AS aliases, and operator precedence."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "arithmetic", "aliases", "precedence", "modulo"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 3
+moduleTitle: "Filtering, Concatenation & Query Operators"
+lessonNumber: 12
+---
+
+Think about opening the monthly **salary slip** or **split-the-bill** app on your phone: HR doesn't store separate columns for *Annual CTC*, *Half-Yearly Pay*, *Quarterly Pay*, and *10% Appraisal Hike*. It stores **one** base `salary` number and computes everything else dynamically when generating the report!
+
+In SQL, **Arithmetic Operators** let you build those live calculations straight inside `SELECT` and `WHERE` without altering the underlying data.
+
+---
+
+## 1. Meet Our HR Tables (`department` & `employee`)
+
+For the rest of Modules 3 and 4, we'll use these two real-world company tables (so bookmark them mentally!):
+
+**`department` table:**
+
+| dept_id | dept_name | mgr_id |
+| --- | --- | --- |
+| 20 | sales | 8 |
+| 30 | executive | 4 |
+| 40 | shipping | 6 |
+| 50 | marketing | 3 |
+| 70 | accounting | 2 |
+| 80 | IT | 1 |
+
+**`employee` table:**
+
+| emp_id | first_name | last_name | email | hire_date | salary | dept_id |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | kelly | davis | davis@gmail.com | 2021-01-22 | 78000 | 80 |
+| 2 | tom | taylor | tom@gmail.com | 2020-09-22 | 84200 | 70 |
+| 3 | mike | whalen | mike@gmail.com | 2021-06-30 | 98200 | 50 |
+| 4 | andy | lumb | andy@gmail.com | 2021-02-27 | 42200 | 80 |
+| 5 | anjel | nair | anj@gmail.com | 2019-09-26 | 42200 | 40 |
+| 6 | ram | kumar | ram@gmail.com | 2018-12-26 | 64200 | 40 |
+| 7 | rohan | sharma | ro@gmail.com | 2018-11-24 | 84200 | 20 |
+| 8 | john | king | jo@gmail.com | 2021-02-09 | 124200 | 20 |
+
+---
+
+## 2. The Five Arithmetic Operators & Precedence
+
+| Operator | Name | Example | Result |
+| --- | --- | --- | --- |
+| `+` | Addition | `1100 + 1900` | `3000` |
+| `-` | Subtraction | `1933 - 1288` | `645` |
+| `*` | Multiplication | `1200 * 1200` | `1440000` |
+| `/` | Division | `1200.0 / 500` | `2.4` |
+| `%` | Modulus (Remainder) | `11 % 2` | `1` |
+
+Just like high-school **BODMAS / PEMDAS**, SQL doesn't blindly compute math strictly from left to right when operators mix:
+
+1. **Parentheses `(...)`** come first (override everything!).
+2. **Higher Tier (`*`, `/`, `%`)** run left-to-right before addition/subtraction.
+3. **Lower Tier (`+`, `-`)** run left-to-right last.
+
+Take `100 / 10 * 2 + 5 - 2 % 3`:
+- First pass (`*`, `/`, `%` left-to-right): `100 / 10` -> `10`, then `10 * 2` -> `20`, and `2 % 3` -> `2`.
+- Second pass (`+`, `-`): `20 + 5 - 2` -> **`23`**.
+
+<Callout type="tip" title="MySQL vs SQLite Division Behavior">
+  MySQL automatically switches <code>1200 / 500</code> to floating-point decimal (<code>2.4000</code>), whereas SQLite and PostgreSQL perform <strong>integer division</strong> (<code>1200 / 500 = 2</code>) unless at least one number is a decimal like <code>1200.0 / 500</code>. Whenever you want exact decimals in any SQL engine, write <code>* 10.0 / 100</code> or <code>/ 2.0</code>!
+</Callout>
+
+---
+
+## 3. Clean Headings with Column Aliases (`AS`)
+
+Without an alias, SQL labels calculated columns with the raw formula (`salary*12` or `salary+(salary*10/100)`), which looks messy in dashboards. Add `AS readable_name` right after the expression:
+
+```sql
+SELECT
+  first_name AS fn,
+  last_name AS ln,
+  salary * 12 AS annual_salary,
+  salary * 6 AS half_yearly_salary,
+  salary * 3 AS quarterly_salary
+FROM employee;
+```
+
+Notice we can even apply arithmetic inside `WHERE`! Want every employee whose salary leaves a remainder when divided by `3`?
+
+```sql
+SELECT first_name AS fn, last_name AS ln, salary
+FROM employee
+WHERE salary % 3 != 0;
+```
+For instance, Kelly (`78000 % 3 = 0`) and Ram (`64200 % 3 = 0`) divide cleanly by 3, so they are skipped, leaving Tom, Mike, Andy, Anjel, and Rohan!
+
+---
+
+## 4. Try HR Payroll Math Live
+
+<SqlTryIt
+  title="Interactive Lab — Payroll Calculator & Precedence"
+  description="Run live compensation projections, percentage raises, modulo divisibility checks, and standalone calculator expressions."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  hire_date TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis', 'davis@gmail.com', '2021-01-22', 78000, 80),
+  (2, 'tom',   'taylor', 'tom@gmail.com',  '2020-09-22', 84200, 70),
+  (3, 'mike',  'whalen', 'mike@gmail.com', '2021-06-30', 98200, 50),
+  (4, 'andy',  'lumb',   'andy@gmail.com', '2021-02-27', 42200, 80),
+  (5, 'anjel', 'nair',   'anj@gmail.com',  '2019-09-26', 42200, 40),
+  (6, 'ram',   'kumar',  'ram@gmail.com',  '2018-12-26', 64200, 40),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',   '2018-11-24', 84200, 20),
+  (8, 'john',  'king',   'j0@gmail.com',   '2021-02-09', 124200, 20);
+  `}
+  initialSql={`SELECT\n  first_name AS fn,\n  last_name AS ln,\n  salary,\n  salary * 12 AS annual_salary,\n  salary + (salary * 10.0 / 100) AS after_10pct_hike\nFROM employee;`}
+  presets={[
+    {
+      label: "Annual, Half-Year & Quarterly Pay",
+      sql: "SELECT\n  first_name AS fn,\n  last_name AS ln,\n  (salary * 12) AS annual_salary,\n  (salary * 12 / 2) AS half_yearly_salary,\n  (salary * 12 / 4) AS quarterly_salary\nFROM employee;",
+      note: "Computes full-year, 6-month, and 3-month totals with clean aliases."
+    },
+    {
+      label: "10% Raise Preview",
+      sql: "SELECT\n  first_name AS fn,\n  last_name AS ln,\n  salary AS current_pay,\n  salary + (salary * 10.0 / 100) AS new_pay\nFROM employee;",
+      note: "Uses 10.0/100 so decimal math stays accurate across both SQLite and MySQL."
+    },
+    {
+      label: "Not Divisible by 3 (salary % 3 != 0)",
+      sql: "SELECT first_name AS fn, last_name AS ln, salary\nFROM employee\nWHERE salary % 3 != 0;",
+      note: "Keeps the 5 employees whose salary leaves a non-zero remainder when divided by 3."
+    },
+    {
+      label: "Precedence Sandbox",
+      sql: "SELECT\n  100 / 10 * 2 + 5 - 2 % 3 AS calc_result,\n  1200.0 / 500 AS float_div,\n  11 % 2 AS remainder;",
+      note: "Standalone SELECT expression — no FROM table required!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Arithmetic expressions inside `SELECT` never overwrite stored values; they calculate reporting columns on the fly.
+- Use `AS alias_name` so formulas get clean names like `annual_salary`.
+- Modulo (`%`) is super handy for odd/even checks (`emp_id % 2 = 0`) and divisibility rules.
+- Always wrap complex logic in parentheses `(...)` rather than relying on readers memorizing precedence rules.

@@ -1,0 +1,78 @@
+{
+  "title": "Day 9: Candidate, Alternate, Composite Primary Keys & Foreign Keys",
+  "description": "Differentiate Candidate, Primary, Alternate, and Composite Primary Keys, and enforce referential integrity between parent and child tables using Foreign Keys.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 2,
+  "moduleTitle": "SQL Building Blocks, Keys & Table Operations",
+  "lessonNumber": 9,
+  "lessonSlug": "day-09-candidate-composite-foreign-keys",
+  "questions": [
+    {
+      "id": "d9-q1",
+      "question": "In a `student_table` where `s_id`, `email_id`, and `ssn` can each uniquely identify rows and `s_id` is chosen as the `PRIMARY KEY`, what are `email_id` and `ssn` called?",
+      "options": [
+        "Foreign keys",
+        "Alternate (or Secondary) keys",
+        "Composite keys",
+        "Partial discriminators"
+      ],
+      "correctIndex": 1,
+      "explanation": "All columns/sets that qualify as unique row identifiers (`s_id`, `email_id`, `ssn`) are **Candidate Keys**. Once one candidate (`s_id`) is chosen as the **Primary Key**, the remaining candidate keys (`email_id`, `ssn`) are called **Alternate Keys** (or Secondary Keys)."
+    },
+    {
+      "id": "d9-q2",
+      "question": "Given `PRIMARY KEY (s_id, name)`, row `(1, 'JOHN', 21, 72)` is already in the table. What happens if you insert `(1, 'ANDY', 21, 72)`?",
+      "options": [
+        "It fails with Error 1062 duplicate entry `'1'`",
+        "It succeeds because the pair `(1, 'ANDY')` is different from `(1, 'JOHN')`",
+        "It overwrites `'JOHN'` automatically",
+        "It drops the primary key"
+      ],
+      "correctIndex": 1,
+      "explanation": "A **Composite Primary Key** enforces uniqueness across the **combination** of columns `(s_id, name)`. Inserting `(1, 'JOHN')` again fails with `Duplicate entry '1-JOHN'`, whereas `(1, 'ANDY')` is a distinct combination and succeeds."
+    },
+    {
+      "id": "d9-q3",
+      "question": "When linking `student` (child table) to `courses` (parent table) with `FOREIGN KEY (c_id) REFERENCES courses(c_id)`, which table should be created first?",
+      "options": [
+        "The child table (`student`) must be created first",
+        "The parent table (`courses`) must be created first",
+        "Order never matters",
+        "Both must be dropped first"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because the child table's `FOREIGN KEY` references the `PRIMARY KEY` in the parent table (`courses`), the parent table `courses` must exist before `student` can reference it."
+    },
+    {
+      "id": "d9-q4",
+      "question": "In `DESCRIBE student;`, what does `Key = MUL` on the foreign key column `c_id` stand for?",
+      "options": [
+        "The column cannot contain duplicates",
+        "Multiple occurrences of the same value are allowed (indicating a non-unique index / foreign key)",
+        "The column must be multiplied by 2",
+        "The column was deleted"
+      ],
+      "correctIndex": 1,
+      "explanation": "`MUL` stands for **multiple**—meaning multiple student rows can reference the same `c_id` (e.g. both John and Mike taking `'1J'` Java). It indicates an index that is neither `PRI` nor `UNI`, commonly created for a Foreign Key."
+    },
+    {
+      "id": "d9-q5",
+      "question": "Why did `ALTER TABLE student DROP FOREIGN KEY c_id;` throw `Error Code: 1091. Can't DROP 'c_id'`?",
+      "options": [
+        "Foreign keys can never be dropped once created",
+        "`DROP FOREIGN KEY` requires the **constraint name** (e.g., `cIdFk`), not the column name (`c_id`)",
+        "`c_id` was a primary key",
+        "You must use `DROP DATABASE` instead"
+      ],
+      "correctIndex": 1,
+      "explanation": "Unlike `ALTER TABLE ... DROP <column>`, `DROP FOREIGN KEY` expects the **constraint identifier** (defined via `ADD CONSTRAINT cIdFk FOREIGN KEY ...`). Passing the column name `c_id` raises Error 1091 unless `c_id` happens to be the constraint's name."
+    }
+  ]
+}

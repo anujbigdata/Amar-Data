@@ -1,0 +1,130 @@
+---
+title: "Day 17: Mixed Operator Queries Lab — Mastering Complex Filters"
+description: "Combine comparison, arithmetic, LIKE, NOT LIKE, IN, BETWEEN, IS NOT NULL, and concatenation in realistic multi-rule HR queries."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "queries", "operators", "filtering", "lab"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 3
+moduleTitle: "Filtering, Concatenation & Query Operators"
+lessonNumber: 17
+---
+
+Welcome to our **Module 3 Boss Lab**! Over Days 11–16, you collected every individual tool: comparisons (`>`), arithmetic (`salary * 6`), `IN`, `BETWEEN`, `LIKE` / `NOT LIKE`, `IS NOT NULL`, and concatenation (`||`).
+
+In real analyst interviews and dashboards, HR never asks for just **one** filter — they ask multi-layered questions like:
+*"Give me the full name of anyone earning between 40k and 90k whose name starts with `'r'` and ends with `'n'` and actually has an email on file!"*
+
+---
+
+## 1. Real-Life Analogy: Airport Security Checkpoints
+
+Think of a multi-condition `WHERE` clause as passing through **sequential security gates**:
+- Only rows that clear **Gate 1 `AND` Gate 2 `AND` Gate 3** reach the boarding gate (`SELECT`).
+- Whenever a gate has an **`OR`** fast-track (*"either condition A or B works"*), always wrap that pair inside **`(...)`** so `AND` doesn't accidentally break your logic!
+
+<ConceptCards
+  title="5 Multi-Condition Operator Patterns Decoded"
+  subtitle="Click each scenario card to see the exact filter logic and who makes the cut."
+  cards={[
+    {
+      term: "Scenario 1: > 60k AND (NOT '%n' OR '%m')",
+      badge: "Precedence + LIKE",
+      summary: "Filters out rohan & john (end in 'n', not 'm') and low-paid andy & anjel.",
+      example: "Keeps: kelly (78k), tom (84.2k), mike (98.2k), ram (64.2k)."
+    },
+    {
+      term: "Scenario 2: dept IN (20,40,80) AND salary*6 > 50000",
+      badge: "IN + Inline Math",
+      summary: "Notice here we calculate half-yearly pay (salary * 6) right inside WHERE!",
+      example: "Keeps everyone in depts 20, 40, or 80 whose 6-month total exceeds 50,000."
+    },
+    {
+      term: "Scenario 3: NOT '%n' AND '2021%' AND BETWEEN 20 AND 70",
+      badge: "3-Gate AND Filter",
+      summary: "Tight triple filter narrows 8 employees all the way down to a single person.",
+      example: "Only mike (whalen, dept 50, 2021-06-30) clears all three gates!"
+    },
+    {
+      term: "Scenario 5: BETWEEN 40k–90k + 'r%n' + IS NOT NULL",
+      badge: "Filter + Concatenation",
+      summary: "Tests numeric range, start/end pattern, null safety, and outputs first_name || last_name.",
+      example: "Returns 'rohansharma' under alias fullname."
+    }
+  ]}
+/>
+
+---
+
+## 2. Subtle Detail Fixed from Class Notes
+
+<Callout type="note" title="Reading Scenario 2 Carefully">
+  Wait — remember in our class notes Scenario 2's prompt accidentally typed <code>500000</code> (five lakh) in text while the SQL query checked <code>(salary * 6) &gt; 50000</code> (fifty thousand)! Watch what happens if you test both in our live playground below: with <code>&gt; 50000</code>, all 6 matching dept rows qualify because every half-yearly pay (`42200 * 6 = 253,200`) exceeds 50,000; if you raise the bar to <code>&gt; 500000</code>, only <code>john</code> (`124200 * 6 = 745,200`) and <code>rohan</code> (`84200 * 6 = 505,200`) pass!
+</Callout>
+
+---
+
+## 3. Run All 5 Combined Operator Scenarios Live
+
+<SqlTryIt
+  title="Module 3 Boss Lab — Combined Operator Queries"
+  description="Run all 5 combined scenarios from Day 17 and inspect every returned employee."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  hire_date TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis', 'davis@gmail.com', '2021-01-22', 78000, 80),
+  (2, 'tom',   'taylor', 'tom@gmail.com',  '2020-09-22', 84200, 70),
+  (3, 'mike',  'whalen', 'mike@gmail.com', '2021-06-30', 98200, 50),
+  (4, 'andy',  'lumb',   'andy@gmail.com', '2021-02-27', 42200, 80),
+  (5, 'anjel', 'nair',   'anj@gmail.com',  '2019-09-26', 42200, 40),
+  (6, 'ram',   'kumar',  'ram@gmail.com',  '2018-12-26', 64200, 40),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',   '2021-02-09', 84200, 20),
+  (8, 'john',  'king',   'j0@gmail.com',   '2021-02-09', 124200, 20);
+  `}
+  initialSql={`SELECT first_name, last_name, salary\nFROM employee\nWHERE salary > 60000\n  AND (first_name NOT LIKE '%n' OR first_name LIKE '%m');`}
+  presets={[
+    {
+      label: "Scenario 1 (>60k & Name Rule)",
+      sql: "SELECT first_name, last_name, salary FROM employee\nWHERE salary > 60000\n  AND (first_name NOT LIKE '%n' OR first_name LIKE '%m');",
+      note: "Keeps kelly, tom, mike, ram."
+    },
+    {
+      label: "Scenario 2 (IN + Half-Yr > 50k)",
+      sql: "SELECT first_name, dept_id, salary, (salary * 6) AS half_yearly\nFROM employee\nWHERE dept_id IN (20, 40, 80) AND (salary * 6) > 50000;",
+      note: "Try changing 50000 to 500000 to see how only dept 20 high earners survive!"
+    },
+    {
+      label: "Scenario 3 (3-Gate Narrowing)",
+      sql: "SELECT first_name, last_name, dept_id, hire_date\nFROM employee\nWHERE first_name NOT LIKE '%n'\n  AND hire_date LIKE '2021%'\n  AND dept_id BETWEEN 20 AND 70;",
+      note: "Narrows the entire 8-row company down to mike!"
+    },
+    {
+      label: "Scenario 4 (Range OR Dept)",
+      sql: "SELECT first_name, salary, dept_id\nFROM employee\nWHERE salary BETWEEN 50000 AND 80000 OR dept_id IN (20, 40);",
+      note: "Notice rohan and john earn above 80k, yet qualify via the OR dept_id IN (20, 40) gate!"
+    },
+    {
+      label: "Scenario 5 (Fullname + r%n + NOT NULL)",
+      sql: "SELECT first_name || last_name AS fullname\nFROM employee\nWHERE salary BETWEEN 40000 AND 90000\n  AND first_name LIKE 'r%n'\n  AND email IS NOT NULL;",
+      note: "Combines range, wildcard anchored start/end, NULL check, and concatenation -> rohansharma."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Always group `OR` branches inside parentheses `(...)` when combining with `AND`.
+- SQL evaluates `FROM` -> `WHERE` -> `SELECT` -> `LIMIT`/`OFFSET`.
+- Congratulations on completing **Module 3**! Next up in **Module 4 (Day 18)**, we enter **Built-in SQL Functions** — transforming text, numbers, and dates cleanly with single-line functions!

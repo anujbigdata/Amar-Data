@@ -1,0 +1,66 @@
+{
+  "title": "[Placeholder] SQL Query Execution Order & Indexing",
+  "description": "Test your mental model of logical SQL evaluation order, NULL semantics, and B-Tree index usage.",
+  "category": "SQL Concepts",
+  "difficulty": "easy",
+  "roles": ["data-analyst", "data-engineer", "analytics-engineer"],
+  "isPlaceholder": true,
+  "questions": [
+    {
+      "id": "q1",
+      "question": "In logical SQL query processing, which clause is evaluated FIRST?",
+      "options": ["SELECT", "WHERE", "FROM / JOIN", "GROUP BY"],
+      "correctIndex": 2,
+      "explanation": "Logically, SQL starts with FROM and JOINs to assemble the base row set before filtering with WHERE, grouping with GROUP BY, and projecting columns in SELECT."
+    },
+    {
+      "id": "q2",
+      "question": "Why does referencing a SELECT alias inside a WHERE clause fail in standard SQL dialects like PostgreSQL?",
+      "codeSnippet": "SELECT price * quantity AS total_amount\nFROM orders\nWHERE total_amount > 100;",
+      "options": [
+        "Aliases are only allowed inside ORDER BY",
+        "WHERE executes logically before SELECT, so the alias does not exist yet",
+        "PostgreSQL prohibits arithmetic expressions in SELECT",
+        "WHERE only accepts indexed columns"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because WHERE runs prior to SELECT in logical evaluation order, column aliases defined in SELECT are not yet in scope inside WHERE (though ORDER BY can see them)."
+    },
+    {
+      "id": "q3",
+      "question": "What is the key difference between WHERE and HAVING?",
+      "options": [
+        "WHERE filters rows before aggregation; HAVING filters groups after GROUP BY",
+        "HAVING is faster than WHERE on large tables",
+        "WHERE cannot filter text columns",
+        "HAVING only works with LEFT JOINs"
+      ],
+      "correctIndex": 0,
+      "explanation": "WHERE removes individual rows before grouping occurs, whereas HAVING filters aggregated groups produced by GROUP BY."
+    },
+    {
+      "id": "q4",
+      "question": "When filtering a LEFT JOIN's right-hand table inside WHERE (e.g., WHERE r.status = 'active'), what happens?",
+      "options": [
+        "Unmatched left rows are still preserved with NULLs",
+        "The query throws a syntax error",
+        "The WHERE filter converts the effective behavior into an INNER JOIN for those rows",
+        "Only duplicate rows are dropped"
+      ],
+      "correctIndex": 2,
+      "explanation": "Unmatched left rows have NULL in r.status, and NULL = 'active' evaluates to UNKNOWN (filtered out by WHERE). Place right-table filters in the ON clause to preserve unmatched left rows."
+    },
+    {
+      "id": "q5",
+      "question": "Which predicate is most likely to prevent a database from using a standard B-Tree index on `created_at`?",
+      "options": [
+        "created_at >= '2026-01-01'",
+        "created_at BETWEEN '2026-01-01' AND '2026-01-31'",
+        "YEAR(created_at) = 2026",
+        "created_at IS NOT NULL"
+      ],
+      "correctIndex": 2,
+      "explanation": "Wrapping an indexed column in a non-sargable function like YEAR(created_at) forces the planner to evaluate the function on rows instead of performing a range scan on the B-Tree index."
+    }
+  ]
+}

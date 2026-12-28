@@ -1,0 +1,165 @@
+---
+title: "Day 11: WHERE Clause — Relational & Logical Operators"
+description: "Filter exact rows with comparison operators (=, !=, <>, >, <), alphabetical & date comparisons, and combine multi-rule filters using AND, OR, and NOT."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "where", "operators", "and-or-not", "filtering"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 3
+moduleTitle: "Filtering, Concatenation & Query Operators"
+lessonNumber: 11
+---
+
+Imagine scrolling through Amazon or Flipkart looking for a laptop: you check **"Price under ₹60,000"** `AND` (**"RAM ≥ 16 GB"** `OR` **"SSD ≥ 512 GB"**), while saying **`NOT`** `"Refurbished"`.
+
+That filter sidebar is literally SQL's **`WHERE` clause** paired with **Relational** and **Logical** operators! Instead of fetching all 10,000 rows from a table and squinting at them manually, `WHERE` tells the database to hand back **only** the rows that pass your rules.
+
+---
+
+## 1. Our Classroom `student` Table
+
+Let's work with our updated `student` table (including a `doj` — Date of Joining column added via `ALTER TABLE student ADD doj DATE;`):
+
+| s_id | name | age | grade | doj |
+| --- | --- | --- | --- | --- |
+| 1 | John | 21 | 72 | `NULL` |
+| 2 | Mike | 20 | 68 | `NULL` |
+| 3 | Kate | 22 | 86 | `NULL` |
+| 4 | Andy | 21 | 94 | `NULL` |
+| 5 | Alex | 23 | 98 | `2021-01-26` |
+| 6 | Bob | 23 | 98 | `2020-12-26` |
+| 7 | Tom | 23 | 98 | `2021-12-26` |
+
+---
+
+## 2. Relational (Comparison) Operators
+
+Relational operators compare two values (a column on the left and a target value on the right) and ask: *"Is this true for the current row?"*
+
+<ConceptCards
+  title="Relational Operator Cheat-Sheet"
+  subtitle="Click any card to flip between meaning and a real student query example."
+  cards={[
+    {
+      term: "=  (Equal to)",
+      badge: "Exact Match",
+      summary: "Matches rows where the column equals the exact number, text, or date.",
+      example: "SELECT name, age FROM student WHERE grade = 86;  -- Kate, 22"
+    },
+    {
+      term: "!= or <>  (Not Equal)",
+      badge: "Exclusion",
+      summary: "Both != and <> keep rows whose value differs from the target (skips NULL unless handled separately).",
+      example: "SELECT * FROM student WHERE age != 21;  -- excludes John & Andy"
+    },
+    {
+      term: ">  and  >=  (Greater)",
+      badge: "Upper Side",
+      summary: "> strictly exceeds a threshold; >= includes the boundary value too.",
+      example: "SELECT * FROM student WHERE grade > 80;  -- Kate (86), Andy (94)..."
+    },
+    {
+      term: "<  and  <=  (Less)",
+      badge: "Lower Side",
+      summary: "Works on numbers, chronological YYYY-MM-DD dates, and alphabetical text ordering.",
+      example: "SELECT * FROM student WHERE doj > '2020-12-26';  -- Alex & Tom only"
+    }
+  ]}
+/>
+
+### Comparing Numbers, Strings & Dates
+
+1. **Numbers (`grade > 80` or `grade < 80`):**
+   ```sql
+   SELECT s_id, name, age, grade
+   FROM student
+   WHERE grade > 80;
+   -- Returns students scoring strictly above 80 (86, 94, 98)
+   ```
+2. **Text strings alphabetically (`name > 'John'`):**
+   Strings are compared letter-by-letter using their alphabetical (ASCII) position. Since `'K'` (`Kate`), `'M'` (`Mike`), and `'T'` (`Tom`) follow `'J'` (`John`), they satisfy `name > 'John'`, while `'Andy'`, `'Alex'`, and `'Bob'` do not!
+3. **Dates chronologically (`doj > '2020-12-26'`):**
+   Because SQL stores standard dates in `'YYYY-MM-DD'` order (year first, then month, then day), chronological order matches text order cleanly: `'2021-01-26'` (`Alex`) and `'2021-12-26'` (`Tom`) come *after* `'2020-12-26'` (`Bob`), while rows with `doj = NULL` are skipped because unknown dates cannot prove `>` `'2020-12-26'`.
+
+<Callout type="warning" title="Subtle Trap: NOT age > 22 vs age != 22">
+  Writing <code>WHERE NOT age &gt; 22</code> means "keep ages that are <strong>22 or younger</strong>" (<code>age &lt;= 22</code>), which still includes Kate (22) and drops 23-year-olds. If your goal is specifically "everyone whose age is <strong>not 22</strong>" (including 23-year-olds), always use <code>WHERE age != 22</code> (or <code>&lt;&gt; 22</code>)!
+</Callout>
+
+---
+
+## 3. Logical Operators: `AND`, `OR`, and `NOT`
+
+Think of logical operators as **bouncers at a college tech fest**:
+- **`AND` (Strict Gatekeeper):** Both conditions must pass (`age > 20 AND grade > 70`).
+- **`OR` (Flexible Gatekeeper):** Passing *either* condition lets the row in (`age > 20 OR grade > 70`).
+- **`NOT` (Inverter):** Flips `TRUE` to `FALSE` and `FALSE` to `TRUE` (`NOT s_id < 4`, i.e., `s_id >= 4`).
+
+<MermaidBlock
+  chart={`flowchart LR
+    P["Operator Precedence"] --> N["1st: NOT"] --> A["2nd: AND"] --> O["3rd: OR"]
+    style N fill:#6366f1,color:#fff
+    style A fill:#0891b2,color:#fff
+    style O fill:#10b981,color:#fff`}
+  caption="When combining NOT, AND, and OR without parentheses, SQL evaluates NOT first, then AND, then OR. Use parentheses () to make your intent crystal clear!"
+/>
+
+---
+
+## 4. Try Every Filter Live on the `student` Table
+
+Click any preset below or edit the `WHERE` condition yourself and hit **Run SQL** to watch how SQLite filters the 7 students in real time.
+
+<SqlTryIt
+  title="Interactive Lab — WHERE Clause, Dates & Logical Operators"
+  description="Test relational comparisons, alphabetical string filters, date checks, and combined AND/OR/NOT conditions live."
+  setupSql={`
+CREATE TABLE student (
+  s_id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  age INTEGER,
+  grade INTEGER,
+  doj TEXT
+);
+INSERT INTO student VALUES
+  (1, 'John', 21, 72, NULL),
+  (2, 'Mike', 20, 68, NULL),
+  (3, 'Kate', 22, 86, NULL),
+  (4, 'Andy', 21, 94, NULL),
+  (5, 'Alex', 23, 98, '2021-01-26'),
+  (6, 'Bob',  23, 98, '2020-12-26'),
+  (7, 'Tom',  23, 98, '2021-12-26');
+  `}
+  initialSql={`SELECT * FROM student\nWHERE NOT s_id < 4 AND (age < 22 OR grade > 80);`}
+  presets={[
+    {
+      label: "Combined AND / OR / NOT",
+      sql: "SELECT * FROM student\nWHERE NOT s_id < 4 AND (age < 22 OR grade > 80);",
+      note: "Excludes s_id < 4, then requires age < 22 OR grade > 80 (matches Andy, Alex, Bob, Tom)."
+    },
+    {
+      label: "Alphabetical (name > 'John')",
+      sql: "SELECT s_id, name, age, grade FROM student\nWHERE name > 'John';",
+      note: "Compares names in alphabetical order: Kate, Mike, and Tom come after John."
+    },
+    {
+      label: "Date Filter (doj > '2020-12-26')",
+      sql: "SELECT * FROM student\nWHERE doj > '2020-12-26';",
+      note: "Only Alex and Tom joined strictly after Dec 26, 2020. NULL rows are excluded automatically."
+    },
+    {
+      label: "NOT age > 22 vs age != 22",
+      sql: "SELECT s_id, name, age, grade FROM student\nWHERE age != 22;",
+      note: "Try changing WHERE age != 22 to WHERE NOT age > 22 and compare which rows stay!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `WHERE` runs row-by-row and only returns rows where the condition evaluates strictly to `TRUE`.
+- Standard comparison operators (`=`, `!=`/`<>`, `>`, `>=`, `<`, `<=`) work on numbers, alphabetical strings, and `'YYYY-MM-DD'` dates.
+- Parentheses around `OR` conditions prevent operator precedence surprises when mixed with `AND` and `NOT`.

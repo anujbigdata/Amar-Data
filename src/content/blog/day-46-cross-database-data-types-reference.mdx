@@ -1,0 +1,154 @@
+---
+title: "Day 46: Complete SQL Data Types Reference — MySQL, SQL Server & MS Access"
+description: "Master W3Schools' full SQL Data Types reference across MySQL 8.4, SQL Server (NVARCHAR, MONEY, UNIQUEIDENTIFIER, DATETIME2), and MS Access (Memo, Currency, AutoNumber, Yes/No)."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "data-types", "mysql", "sql-server", "ms-access", "sql-references"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "10 min read"
+course: "sql-basics"
+moduleNumber: 9
+moduleTitle: "SQL Syntax Polish & Complete Dialect References"
+lessonNumber: 46
+---
+
+Picking column data types is like choosing parcel boxes at an India Post counter: sending a tiny SIM card in a giant refrigerator carton wastes space, trying to fit a 4-page rent agreement onto a postcard chops off text, and writing ₹999.99 UPI totals using an approximate calculator risks losing paise!
+
+Earlier in **Day 6**, we introduced basic MySQL types. Here is the **complete W3Schools SQL Data Types Reference** comparing **MySQL 8.4**, **Microsoft SQL Server**, and **MS Access** side by side.
+
+---
+
+## 1. MySQL 8.4 Complete Data Types Reference
+
+### A. String & Binary Types (MySQL)
+
+| Data Type | Max Size / Purpose | Everyday Indian Use Case |
+| --- | --- | --- |
+| `CHAR(size)` | Fixed `0–255` chars (default `1`) | 2-letter state codes (`'MH'`, `'KA'`), gender (`'M'`, `'F'`) |
+| `VARCHAR(size)` | Variable `0–65,535` chars | Names, emails, street addresses |
+| `BINARY(size)` / `VARBINARY(size)` | Raw byte strings instead of characters | Fixed SHA hashes, encrypted tokens |
+| `TINYTEXT` / `TEXT` | Up to `255` chars / `65,535` bytes | Short OTP notes / product descriptions |
+| `MEDIUMTEXT` / `LONGTEXT` | `16.7 MB` chars / `4 GB` bytes | Blog articles, full HTML/JSON payloads |
+| `TINYBLOB` .. `LONGBLOB` | `255 B` up to `4 GB` binary | PDFs, images (usually S3 links instead!) |
+| `ENUM('v1','v2',...)` | Strictly **1** value from up to `65,535` options | Order status (`'Pending'`, `'Shipped'`, `'Delivered'`) |
+| `SET('v1','v2',...)` | **0 or more** values from up to `64` options | App notifications (`'SMS,Email,WhatsApp'`) |
+
+### B. Numeric & Date/Time Types (MySQL Additions Beyond Day 6)
+
+- **`BIT(size)`:** Stores `1` to `64` bits (e.g., `BIT(1)` for compact feature flags).
+- **`BOOL` / `BOOLEAN`:** Alias for `TINYINT(1)` where `0` = False and non-zero = True.
+- **`DEC(p, d)` / `NUMERIC`:** Exact aliases for `DECIMAL(p, d)` (default `10, 0`; max precision `65`!).
+- **`FLOAT(p)` vs `FLOAT(M, D)`:** `FLOAT(M, D)` is deprecated in modern MySQL 8.x; use `FLOAT(p)` (`p <= 24` -> float, `25–53` -> double) or `DOUBLE` for science, and `DECIMAL` for rupees/paise!
+- **MySQL Date Extras:** `DATETIME(fsp)` (`'1000-01-01'` to `'9999-12-31'`) vs **`TIMESTAMP(fsp)`** (`'1970-01-01'` UTC to `'2038-01-09'` UTC, auto-converts timezones!), `TIME(fsp)` (`'-838:59:59'` to `'838:59:59'`), and 4-digit `YEAR` (`1901`–`2155`).
+
+---
+
+## 2. Microsoft SQL Server (T-SQL) Data Types
+
+SQL Server splits text clearly between **non-Unicode** (1 byte/char) and **Unicode** (`n`-prefixed, 2 bytes/char—essential for Hindi, Tamil, Telugu, emoji!).
+
+| Category | Key SQL Server Types | What Makes Them Special |
+| --- | --- | --- |
+| **String** | `char(n)`, `varchar(n)`, `varchar(max)` | Up to `8,000` bytes; `(max)` holds up to **2 GB** non-Unicode text |
+| **Unicode String** | `nchar(n)`, `nvarchar(n)`, `nvarchar(max)` | Up to `4,000` Unicode chars (`2*n` bytes); always use **`nvarchar`** for multilingual Indian apps! |
+| **Binary** | `binary(n)`, `varbinary(n)`, `varbinary(max)` | Fixed or variable binary data up to **2 GB** |
+| **Numeric** | `bit` (`0`/`1`/`NULL`), `tinyint` (`0..255` unsigned!), `smallint`, `int`, `bigint` | Watch out: SQL Server `tinyint` is **unsigned (`0–255`)**, unlike signed `-128..127` in MySQL! |
+| **Money & Decimal** | `decimal(p,s)`/`numeric(p,s)`, `smallmoney` (`4B`), `money` (`8B`), `float(n)`, `real` (`4B`) | `money` stores exact amounts up to `±922 trillion` (`4` decimal places) |
+| **Date & Time** | `date`, `time`, `smalldatetime` (`1 min` accuracy), `datetime` (`3.33ms`), **`datetime2`** (`100ns`), **`datetimeoffset`** | Prefer `datetime2` over `datetime` for new tables; use `datetimeoffset` to preserve `+05:30` IST timezone offsets! |
+| **Special T-SQL** | **`uniqueidentifier`**, `xml`, `sql_variant`, `cursor`, `table` | **`uniqueidentifier`** stores 16-byte GUIDs (`NEWID()`); `xml` validates XML documents up to 2 GB |
+
+---
+
+## 3. MS Access Data Types (Office & Legacy Databases)
+
+| MS Access Type | Maximum / Range | Modern SQL Equivalent |
+| --- | --- | --- |
+| **`Text`** | Up to `255` characters | `VARCHAR(255)` |
+| **`Memo`** | Up to `65,536` chars (searchable, **cannot be sorted!**) | `TEXT` / `NVARCHAR(max)` |
+| **`Byte` / `Integer` / `Long`** | `0..255` (`1B`) / `-32k..32k` (`2B`) / `-2.14B..2.14B` (`4B`) | `TINYINT` / `SMALLINT` / `INT` |
+| **`Single` / `Double`** | `4B` / `8B` floating-point | `REAL` / `FLOAT` |
+| **`Currency`** | `8B`, `15` whole digits + `4` decimal places | `DECIMAL(19, 4)` / `MONEY` |
+| **`AutoNumber`** | Auto-incrementing `4B` key starting at `1` | `AUTO_INCREMENT` / `IDENTITY` |
+| **`Yes/No`** | `1 bit` (`True` = `-1`, `False` = `0`; **no `NULL` allowed!**) | `BOOLEAN NOT NULL` / `BIT NOT NULL` |
+| **`OLE Object` / `Hyperlink` / `Lookup Wizard`** | Embedded media (`1 GB`) / clickable URL / UI dropdown (`4B` FK) | Cloud URL `VARCHAR` / Foreign Key |
+
+---
+
+## 4. Pick the Right Type Every Time!
+
+<ConceptCards
+  title="4 Classic Data Type Mistakes (And Clean Fixes)"
+  subtitle="Click each card to inspect real engineering bugs caused by the wrong column type."
+  cards={[
+    {
+      term: "1. Storing Rupees in FLOAT",
+      badge: "Financial Bug",
+      summary: "0.1 + 0.2 in binary floating point equals 0.30000000000000004! Never use FLOAT for invoices or GST calculations.",
+      example: "DECIMAL(12, 2) (MySQL/Postgres) or MONEY / DECIMAL(18, 2) (SQL Server)"
+    },
+    {
+      term: "2. Storing Devanagari in SQL Server VARCHAR",
+      badge: "Garbled '????' Text",
+      summary: "SQL Server VARCHAR defaults to single-byte non-Unicode pages unless using UTF-8 collations. Hindi/Tamil names turn into '????'!",
+      example: "Use NVARCHAR(100) in SQL Server or utf8mb4 VARCHAR in MySQL"
+    },
+    {
+      term: "3. Mobile Numbers as INT",
+      badge: "Overflow Error!",
+      summary: "Standard 32-bit INT stops at 2,147,483,647! Any 10-digit Indian phone number (9876543210) crashes INT AND loses leading zeros (+91 / STD 011).",
+      example: "Use VARCHAR(15) for phone numbers & pincodes!"
+    },
+    {
+      term: "4. Mixing Up SQL Server vs MySQL TINYINT",
+      badge: "Dialect Trap",
+      summary: "In MySQL signed TINYINT stores -128..127. In SQL Server TINYINT ONLY stores 0..255 (negative temperatures fail!).",
+      example: "Use SMALLINT in SQL Server if negative tiny numbers are possible"
+    }
+  ]}
+/>
+
+---
+
+## 5. Inspect Storage Types & Float Precision Live in SQLite
+
+SQLite uses **dynamic storage classes** (`INTEGER`, `REAL`, `TEXT`, `BLOB`, `NULL`) readable with `TYPEOF()`. Notice how `0.1 + 0.2` behaves in floating-point (`REAL`) math compared to integer paise math!
+
+<SqlTryIt
+  title="Data Types Lab — TYPEOF(), Float Drift vs Exact Integer Paise"
+  setupSql={`
+    CREATE TABLE gst_demo (
+      item_name TEXT,
+      float_price REAL,
+      paise_exact INTEGER,
+      pincode TEXT
+    );
+    INSERT INTO gst_demo VALUES
+      ('Masala Chai', 0.1, 10, '560001'),
+      ('Filter Coffee', 0.2, 20, '011001');
+  `}
+  initialSql={`SELECT
+  TYPEOF(100) AS int_type,
+  TYPEOF(99.5) AS float_type,
+  TYPEOF('560001') AS text_pincode,
+  TYPEOF(X'4142') AS blob_type,
+  ROUND(SUM(float_price), 18) AS raw_float_sum,
+  SUM(paise_exact) AS exact_paise_sum
+FROM gst_demo;`}
+  presets={[
+    {
+      label: "Compare SQLite Types & Float Drift",
+      sql: `SELECT\n  TYPEOF(100) AS int_type,\n  TYPEOF(99.5) AS float_type,\n  TYPEOF('560001') AS text_pincode,\n  TYPEOF(X'4142') AS blob_type,\n  ROUND(SUM(float_price), 18) AS raw_float_sum,\n  SUM(paise_exact) AS exact_paise_sum\nFROM gst_demo;`
+    },
+    {
+      label: "Compare Text vs Integer Leading Zeros",
+      sql: `SELECT\n  pincode AS preserved_text_pincode,\n  CAST(pincode AS INTEGER) AS lost_leading_zero_if_int\nFROM gst_demo;`
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Check exact sizes across engines: SQL Server **`nvarchar`** supports Unicode (`2` bytes/char), **`money`/`DECIMAL`** prevents float drift, and MS Access **`Yes/No`** forbids `NULL`.
+- Always store phone numbers, Aadhaar masks, and pincodes starting with `0` as **`VARCHAR` / `TEXT`**, never numeric `INT`!

@@ -1,0 +1,156 @@
+---
+title: "Day 2: Entities, Tables, Rows, Columns & Types of Attributes"
+description: "Learn what entities are (tangible vs intangible), how rows, columns, and cells form a table, and the 11 types of attributes in database design."
+pubDate: "2026-12-15"
+author: "Anuj Singh"
+tags: ["sql-basics", "entities", "attributes", "database-design"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "6 min read"
+course: "sql-basics"
+moduleNumber: 1
+moduleTitle: "Database & ER Modeling Foundations"
+lessonNumber: 2
+---
+
+In **Day 1** we learned what data, databases, DBMS, and SQL are. Today we look at **what we store inside a database** and how it sits inside a table.
+
+Today we will understand:
+
+- Entities and their two types
+- Table, row, column, and cell
+- The 11 types of attributes
+
+## What is an Entity?
+
+An **entity** is any real-world object or concept whose information we store in a database.
+
+Think about a college: it maintains records about **students**, **professors**, and **courses**—all three are entities.
+
+Common entities by domain:
+
+- **University database:** Students, Professors, Courses
+- **Hospital database:** Patients, Doctors, Medicines
+- **Company database:** Employees, Departments, Clients
+- **Bank database:** Customers, Accounts, Transactions
+
+## Types of Entities
+
+### Tangible Entity
+
+A **tangible entity** exists physically in the real world—you can see or touch it. Examples: a student, a doctor, a customer, or a medicine tablet.
+
+### Intangible Entity
+
+An **intangible entity** has no physical form and exists only as a concept or record. Your **bank account** is a great example: you can touch your passbook or ATM card, but the account itself is intangible. Courses, departments, and transactions are also intangible entities.
+
+## Table, Row, Column, and Cell
+
+A table organizes records into rows and columns so information can be retrieved rapidly:
+
+| USN | Name | DOB | Gender | City |
+| --- | --- | --- | --- | --- |
+| `21CS01` | Aman Verma | `12-03-2003` | `M` | Lucknow |
+| `21CS02` | Sneha Iyer | `25-07-2002` | `F` | Chennai |
+| `21CS03` | Farhan Ali | `08-11-2003` | `M` | Pune |
+
+*(USN = University Seat Number)*
+
+- **Row (Record / Tuple):** Runs left to right and holds all details of one entity (such as Sneha's complete line).
+- **Column (Attribute):** Runs top to bottom and stores one specific property across all records (such as every student's `City`).
+- **Cell:** The intersection box where a row and column meet (`Chennai` in Sneha's row is one cell). Some tools call a cell a field, while many books also use "field" to refer to a column.
+
+<SqlTryIt
+  title="Try It Live: Explore Rows, Columns & Cells in SQL"
+  description="Click a preset button or edit the SQL query to inspect rows (tuples) and columns (attributes) from our college register table."
+  setupSql={`CREATE TABLE student_register (
+    usn TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    middle_name TEXT,
+    dob TEXT NOT NULL,
+    gender TEXT NOT NULL,
+    city TEXT NOT NULL
+  );
+  INSERT INTO student_register VALUES
+    ('21CS01', 'Aman Verma', NULL, '2003-03-12', 'M', 'Lucknow'),
+    ('21CS02', 'Sneha Iyer', 'R.', '2002-07-25', 'F', 'Chennai'),
+    ('21CS03', 'Farhan Ali', NULL, '2003-11-08', 'M', 'Pune');`}
+  initialSql={`SELECT * FROM student_register;`}
+  presets={[
+    { label: "All Rows (Tuples)", sql: "SELECT * FROM student_register;", note: "Shows all 3 student rows and 6 attribute columns." },
+    { label: "Only Key + City Columns", sql: "SELECT usn, name, city FROM student_register;", note: "Projects specific attributes (columns) instead of the entire row." },
+    { label: "Derived Age Example", sql: "SELECT name, dob, (2026 - CAST(SUBSTR(dob, 1, 4) AS INTEGER)) AS approx_age FROM student_register;", note: "Notice dob is a Stored Attribute, while approx_age is Derived from dob!" },
+    { label: "Optional NULL Middle Name", sql: "SELECT usn, name, middle_name FROM student_register WHERE middle_name IS NULL;", note: "Students without a middle name store NULL in that optional attribute." }
+  ]}
+/>
+
+## Types of Attributes
+
+Attributes describe the properties of an entity. Here are the 11 important types:
+
+### 1. Single-Valued Attribute
+Holds only **one value** for a given entity—for example, a person's age, a factory serial number on a phone, or gender.
+
+### 2. Multivalued Attribute
+Can hold **more than one value** for a single entity. Many people carry two SIM cards and therefore have two phone numbers or multiple email IDs. In an ER diagram, a multivalued attribute is drawn using a **double oval**.
+
+### 3. Composite Attribute
+Can be split into **smaller meaningful sub-parts**. A full name splits into first name, middle initial, and last name; a delivery address on Amazon or Flipkart breaks down into house number, street, city, state, and PIN code.
+
+### 4. Simple (Atomic) Attribute
+Cannot (or need not) be divided into smaller meaningful components—such as `Gender` or a single `Date of Birth` value (unless your application explicitly needs separate day/month/year parts).
+
+### 5. Derived Attribute
+Calculated dynamically from other attributes rather than stored permanently—for example, calculating **Age** from **Date of Birth**, or calculating **Course Duration** from **Start Date** and **End Date**.
+
+### 6. Stored Attribute
+Saved directly in the database because it cannot be computed from other columns—such as `Student_ID`, `Name`, `Roll_No`, `Mobile`, `Email`, and `Date_of_Birth`.
+
+### 7. Complex Attribute
+A nested combination of **multivalued** and **composite** attributes. For instance, saving multiple addresses (*Home* and *Office* = multivalued) on a food delivery app where each address contains street, city, and PIN code (= composite).
+
+### 8. Key Attribute
+Uniquely identifies every entity instance in the table. Two classmates might both be named Rahul, but their `USN` values are distinct. Bank account numbers and `Employee_ID` are other examples.
+
+### 9. Non-Key Attribute
+Any column other than a key attribute whose values can repeat across rows—such as `Name`, `City`, `Date of Birth`, or `Age`.
+
+### 10. Required Attribute
+Must always contain a value and cannot be left blank—like `Name`, `Address`, or `Date of Birth` on an admission form.
+
+### 11. Optional (NULL Value) Attribute
+May hold a value or remain blank (such as `Middle Name` for someone without one). In SQL databases, a missing value is stored as `NULL`.
+
+<ConceptCards
+  title="Interactive Attribute Cheat-Sheet"
+  subtitle="Tap any attribute type to see how it shows up in everyday apps."
+  cards={[
+    {
+      term: "Tangible vs. Intangible Entity",
+      badge: "Entities",
+      summary: "Physical objects you can touch vs. conceptual records without physical body.",
+      example: "Tangible: A doctor or tablet. Intangible: Your bank account or college course."
+    },
+    {
+      term: "Multivalued vs. Composite",
+      badge: "Structure",
+      summary: "Multivalued allows multiple values; Composite splits one value into meaningful sub-parts.",
+      example: "Multivalued: Two SIM phone numbers. Composite: Address split into Street, City, PIN."
+    },
+    {
+      term: "Complex Attribute",
+      badge: "Nested",
+      summary: "Multiple values where each item itself breaks into composite sub-parts.",
+      example: "Zomato saved addresses (Home + Office), each containing Street, Landmark, and PIN."
+    },
+    {
+      term: "Stored vs. Derived",
+      badge: "Computation",
+      summary: "Stored is saved permanently; Derived is computed on the fly when needed.",
+      example: "Date of Birth is stored once; Age is derived dynamically each year."
+    }
+  ]}
+/>
+
+<Callout type="info" title="Key Distinction to Remember">
+  <code>NULL</code> does <strong>not</strong> mean zero or a blank space—it represents an absent or unknown value in an optional attribute.
+</Callout>

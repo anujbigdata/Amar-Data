@@ -1,0 +1,131 @@
+---
+title: "Day 42: SQL Views & Stored Procedures — Virtual Tables & Reusable Logic"
+description: "Create real-time virtual tables with CREATE VIEW / CREATE OR REPLACE VIEW / DROP VIEW, and package repeatable parameterized SQL routines as Stored Procedures."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "views", "create-view", "stored-procedures"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 8
+moduleTitle: "Database Administration, Constraints, Indexing & Security"
+lessonNumber: 42
+---
+
+Suppose a college accounts office has one sensitive `students` table holding marks, city, phone numbers, AND parents' annual income. You want the **Hostel Committee** to check student cities and names without letting them read income figures—AND without maintaining a second stale copy table!
+
+Meanwhile, your reporting team runs the **exact same 15-line city query every morning**—typing it manually over and over!
+
+Those two everyday headaches are solved by **SQL Views** and **SQL Stored Procedures**!
+
+---
+
+## 1. SQL Views (`CREATE VIEW`): Saved Virtual Tables
+
+A **View** looks and queries just like a regular table (`SELECT * FROM MumbaiCustomers;`), except it stores **ONLY the saved `SELECT` query definition**—not a duplicated copy of the rows! Every time you query a View, the database runs that underlying `SELECT` live, so you **always see real-time fresh data**!
+
+```sql
+-- 1. Create a View hiding sensitive phone/salary columns:
+CREATE VIEW MumbaiDirectory AS
+SELECT customer_name, contact_name
+FROM customers
+WHERE city = 'Mumbai';
+
+-- 2. Query the View cleanly like any normal table:
+SELECT * FROM MumbaiDirectory;
+```
+
+### Updating or Deleting a View Across Databases
+- **MySQL & Oracle (Replace cleanly):**
+  ```sql
+  CREATE OR REPLACE VIEW MumbaiDirectory AS
+  SELECT customer_name, contact_name, pincode
+  FROM customers WHERE city = 'Mumbai';
+  ```
+- **SQL Server:** `ALTER VIEW MumbaiDirectory AS SELECT ...;`
+- **Delete View (does NOT delete underlying table rows!):** `DROP VIEW MumbaiDirectory;`
+
+---
+
+## 2. Stored Procedures: Reusable Precompiled Queries
+
+While a View saves a **virtual `SELECT` table**, a **Stored Procedure** saves an entire **reusable SQL program block** (which can accept **parameters**, run `SELECT`/`INSERT`/`UPDATE`, and boost performance via precompilation!).
+
+Think of a Stored Procedure like **speed-dial #1** on a restaurant's POS machine: instead of typing out every filter, the app passes `@City = 'Pune'`!
+
+<ConceptCards
+  title="4 Core Benefits of Stored Procedures"
+  subtitle="Click each card to flip through syntax (SQL Server / MySQL) and why teams use them."
+  cards={[
+    {
+      term: "1. Code Reusability & Easy Maintenance",
+      badge: "Write Once, Call Everywhere",
+      summary: "Mobile app, web portal, and reports call one procedure — updating SQL inside it updates every caller instantly.",
+      example: "EXEC GetCustomersByCity @City = 'Mumbai';  -- MySQL: CALL GetCustomersByCity('Mumbai');"
+    },
+    {
+      term: "2. Precompiled Performance",
+      badge: "Faster Execution Plan",
+      summary: "The database pre-parses and optimizes execution plans once inside the DB engine.",
+      example: "CREATE PROCEDURE GetCustomersByCity @City varchar(50) AS BEGIN SELECT * FROM Customers WHERE City = @City; END;"
+    },
+    {
+      term: "3. Tight Access Security",
+      badge: "Guard Raw Tables",
+      summary: "Admins grant EXECUTE permission on the procedure without letting apps touch raw tables directly!",
+      example: "HR dashboard users run GetHeadcountByDept without raw salary read access."
+    },
+    {
+      term: "4. Multiple Parameters & Safe Cleanup",
+      badge: "Parameterized Calls",
+      summary: "Pass 2+ parameters separated by commas, and drop safely using IF EXISTS.",
+      example: "EXEC GetByCityPin @City = 'Mumbai', @Pin = '400001';   DROP PROCEDURE IF EXISTS GetByCityPin;"
+    }
+  ]}
+/>
+
+---
+
+## 3. Create & Query Real-Time SQL Views Live!
+
+Notice below: after creating `PremiumProducts` (a View for items above average price), we insert a brand-new item (`Saffron Kashmiri 1g`) into the base `products` table—and querying the View immediately shows it live!
+
+<SqlTryIt
+  title="Interactive Lab — Real-Time SQL Views & DROP VIEW"
+  description="Build a filtered View, create an above-average-price View, watch live base-table inserts reflect immediately, and drop cleanly."
+  setupSql={`
+CREATE TABLE products (
+  id INTEGER PRIMARY KEY,
+  name TEXT,
+  city TEXT,
+  price REAL
+);
+INSERT INTO products VALUES
+  (1, 'Filter Coffee',     'Bengaluru', 360),
+  (2, 'Basmati Rice 5kg',  'Mumbai',    550),
+  (3, 'Masala Chai',       'Kolkata',   240),
+  (4, 'Alphonso Pulp',     'Mumbai',    320),
+  (5, 'Dry Fruit Gift Box','Delhi',     950);
+  `}
+  initialSql={`CREATE VIEW AboveAverageProducts AS\nSELECT name, city, price\nFROM products\nWHERE price > (SELECT AVG(price) FROM products);\n\nSELECT * FROM AboveAverageProducts;`}
+  presets={[
+    {
+      label: "View Shows Live Inserted Data",
+      sql: "CREATE VIEW MumbaiCatalog AS\nSELECT name, price FROM products WHERE city = 'Mumbai';\n\nINSERT INTO products VALUES (6, 'Modak Box Special', 'Mumbai', 480);\n\nSELECT * FROM MumbaiCatalog ORDER BY price DESC;",
+      note: "Even though Modak Box Special was added AFTER CREATE VIEW, MumbaiCatalog displays it immediately!"
+    },
+    {
+      label: "Replace / Drop View Safely",
+      sql: "CREATE VIEW TempView AS SELECT id, name FROM products;\nDROP VIEW TempView;\nSELECT name FROM sqlite_master WHERE type = 'view';",
+      note: "DROP VIEW removes only the saved virtual definition; products data stays 100% untouched!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- A **View** (`CREATE VIEW`) acts like a table without copying data—always displaying live real-time rows from underlying tables.
+- Use **`CREATE OR REPLACE VIEW`** (MySQL/Oracle) or **`ALTER VIEW`** (SQL Server) to update views cleanly, and `DROP VIEW` to delete them.
+- **Stored Procedures** (`CREATE PROCEDURE` / `EXEC` or `CALL`) save reusable parameterized queries for speed, clean code, and table security.

@@ -1,0 +1,166 @@
+---
+title: "Day 6: SQL Data Types & Constraints"
+description: "Master MySQL Numeric, Date & Time, and String data types along with the 7 core SQL constraints that protect data accuracy."
+pubDate: "2026-12-19"
+author: "Anuj Singh"
+tags: ["sql-basics", "data-types", "constraints", "mysql"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 2
+moduleTitle: "SQL Building Blocks, Keys & Table Operations"
+lessonNumber: 6
+---
+
+Before creating tables with `CREATE TABLE`, we must choose the **data type** and **constraints** for every column:
+
+```sql
+CREATE TABLE <table-name> (
+  <column-name1> <data-type(size)> <constraint>,
+  <column-name2> <data-type(size)> <constraint>
+);
+```
+
+## Part 1: Data Types in SQL
+
+Every column requires a name and a data type so the database knows what kind of values it holds and how to operate on them. *(Note: exact names and limits vary slightly across RDBMS engines—always check docs if migrating between MySQL, PostgreSQL, or SQL Server.)*
+
+MySQL groups data types into three primary categories: **Numeric**, **Date & Time**, and **String**.
+
+---
+
+### A. Numeric Data Types
+
+#### 1. Whole Numbers (Integers)
+Used for counts, IDs, age, pin codes, or order numbers without decimals:
+
+| Data Type | Signed Range | Unsigned Range | Display Width |
+| --- | --- | --- | --- |
+| `TINYINT` | `-128` to `127` | `0` to `255` | `4` |
+| `SMALLINT` | `-32,768` to `32,767` | `0` to `65,535` | `5` |
+| `MEDIUMINT` | `-8,388,608` to `8,388,607` | `0` to `16,777,215` | `9` |
+| `INT` | `-2,147,483,648` to `2,147,483,647` | `0` to `4,294,967,295` | `11` |
+| `BIGINT` | `-9.22e18` to `9.22e18` | `0` to `1.84e19` | `20` |
+
+#### 2. Decimal / Real Numbers
+Used for distance, price, height, weight, or salary:
+
+- **`DECIMAL(P, S)`:** Exact fixed-point decimal where `P` = total precision digits and `S` = digits after the decimal point. For example, `DECIMAL(5, 2)` stores up to 5 digits total with 2 after the decimal (`-999.99` to `999.99`).
+- **`FLOAT(M, D)`:** Approximate single-precision floating point (up to ~24 bits / 7 digits; default `(10, 2)`). Because floats are approximate, `999.0009` in `FLOAT(6, 3)` rounds to `999.001`.
+- **`DOUBLE(M, D)`:** Double-precision floating point (up to ~53 bits; default `(16, 4)`).
+
+---
+
+### B. Date & Time Data Types
+
+Used for dates of birth, hire timestamps, or scheduling:
+
+| Data Type | Format | Supported Range |
+| --- | --- | --- |
+| `DATE` | `YYYY-MM-DD` | `'1000-01-01'` to `'9999-12-31'` |
+| `TIME` | `hh:mm:ss` | `'-838:59:59'` to `'838:59:59'` |
+| `DATETIME` | `YYYY-MM-DD hh:mm:ss` | `'1000-01-01 00:00:00'` to `'9999-12-31 23:59:59'` |
+| `TIMESTAMP` | `YYYY-MM-DD hh:mm:ss` | `'1970-01-01 00:00:01'` UTC to `'2038-01-09 03:14:07'` UTC |
+| `YEAR` | `YYYY` (4-digit) | `1901` to `2155`, and `0000` |
+
+---
+
+### C. String Data Types
+
+| Data Type | Description | Maximum Capacity |
+| --- | --- | --- |
+| `CHAR(M)` | Fixed-length string | Up to `255` characters |
+| `VARCHAR(M)` | Variable-length string | Up to `65,535` characters |
+| `BLOB` | Binary Large Object (audio, video, images) | Up to `65,535` bytes (and larger variants) |
+| `ENUM('v1','v2',...)` | Choose **one** value from a permitted list | Up to `65,535` distinct values |
+| `SET('v1','v2',...)` | Choose **zero or more** comma-separated values from a permitted list | Up to `65` members (values cannot contain commas) |
+
+*(Note: Other SQL engines also provide `CLOB`—Character Large Object—for huge text documents, while in MySQL `CHAR` / `VARCHAR` / `TEXT` cover most text needs.)*
+
+<ConceptCards
+  title="Interactive Data Types Memory Hooks"
+  subtitle="Tap any card to see why you'd pick that data type in real apps."
+  cards={[
+    {
+      term: "TINYINT vs. BIGINT",
+      badge: "Whole Numbers",
+      summary: "TINYINT fits tiny integers (-128..127 or 0..255); BIGINT stores massive IDs or view counts.",
+      example: "Human age fits inside UNSIGNED TINYINT (0–255), while YouTube video views need BIGINT!"
+    },
+    {
+      term: "DECIMAL(P, S) vs. FLOAT",
+      badge: "Decimals",
+      summary: "DECIMAL stores exact financial digits; FLOAT is approximate binary floating point.",
+      example: "Always store Swiggy bill amounts or bank balances in DECIMAL—never lose ₹0.01 to float rounding."
+    },
+    {
+      term: "CHAR(M) vs. VARCHAR(M)",
+      badge: "Strings",
+      summary: "CHAR pads to a fixed length; VARCHAR stores variable lengths cleanly.",
+      example: "Use CHAR(6) for Indian PIN codes (always 6 digits), and VARCHAR(100) for user names."
+    },
+    {
+      term: "ENUM vs. SET",
+      badge: "Allowed Lists",
+      summary: "ENUM allows exactly 1 option from a list; SET allows 0 or multiple comma-separated choices.",
+      example: "T-shirt size ('S','M','L','XL') is ENUM; Pizza toppings ('Corn','Olive','Jalapeno') is SET!"
+    }
+  ]}
+/>
+
+---
+
+## Part 2: Constraints in SQL
+
+**Constraints** enforce rules on the data entering a table. If an `INSERT` or `UPDATE` violates a constraint, the database **aborts** the change to protect accuracy and reliability. Constraints can be **column-level** (attached to one column) or **table-level** (applied across columns).
+
+1. **`NOT NULL`:** Prevents `NULL` values—the field must always receive a value on insert or update.
+2. **`UNIQUE`:** Guarantees every value in the column (or group of columns) is distinct. A table can have **multiple** `UNIQUE` constraints.
+3. **`PRIMARY KEY`:** Uniquely identifies each record in a table (`UNIQUE` + `NOT NULL`). A table can have **only one** `PRIMARY KEY` (made of one or multiple columns).
+4. **`FOREIGN KEY`:** Links a field in a **child table** to the `PRIMARY KEY` in a **parent (referenced) table**, preventing actions that would break links between tables.
+5. **`CHECK`:** Limits allowed values to those satisfying a condition (either on one column or comparing columns within a row).
+6. **`DEFAULT`:** Assigns a fallback value automatically whenever a new row omits that column.
+7. **`AUTO_INCREMENT`:** Automatically generates the next unique integer whenever a new row is inserted (commonly paired with a primary key).
+
+<ConstraintSimulator
+  title="Interactive Constraint Bouncer Simulator"
+  subtitle="See how SQL constraints act like security bouncers checking data before allowing it into a table."
+  columns={["s_id (PK)", "email (UNIQUE)", "age (CHECK > 18)", "plan (DEFAULT 'free')"]}
+  initialRows={[
+    ["1", "anuj@example.com", "21", "pro"]
+  ]}
+  actions={[
+    {
+      id: "valid",
+      label: "Valid Sign-up",
+      sqlCommand: "INSERT INTO users (s_id, email, age) VALUES (2, 'riya@example.com', 20);",
+      allowed: true,
+      outputMessage: "Query OK — Row accepted (plan set to 'free')",
+      explanation: "All constraints pass: s_id=2 is unique, email is unique, age=20 > 18, and DEFAULT fills plan='free'.",
+      resultingRows: [
+        ["1", "anuj@example.com", "21", "pro"],
+        ["2", "riya@example.com", "20", "free"]
+      ]
+    },
+    {
+      id: "dup-email",
+      label: "Duplicate Email (UNIQUE)",
+      sqlCommand: "INSERT INTO users (s_id, email, age) VALUES (3, 'anuj@example.com', 22);",
+      allowed: false,
+      outputMessage: "ERROR 1062: Duplicate entry 'anuj@example.com' for key 'email'",
+      explanation: "The UNIQUE bouncer blocks duplicate emails so two accounts cannot register with the exact same email."
+    },
+    {
+      id: "underage",
+      label: "Age = 15 (CHECK > 18)",
+      sqlCommand: "INSERT INTO users (s_id, email, age) VALUES (4, 'sam@example.com', 15);",
+      allowed: false,
+      outputMessage: "ERROR 3819: Check constraint 'users_chk_1' is violated",
+      explanation: "CHECK (age > 18) rejects any row where age is 18 or younger."
+    }
+  ]}
+/>
+
+<Callout type="tip" title="Next Up: Day 7">
+  In Day 7, we will put these data types and constraints into live SQL commands—creating a database and <code>student</code> table, running <code>DESCRIBE</code>, and modifying structure with <code>ALTER TABLE</code>.
+</Callout>

@@ -1,0 +1,39 @@
+---
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import { SITE_CONFIG } from '../config/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  fullWidth?: boolean;
+}
+
+const {
+  title,
+  description = SITE_CONFIG.description,
+} = Astro.props;
+
+const pageTitle = title ? `${title} | ${SITE_CONFIG.name}` : SITE_CONFIG.titleSuffix;
+---
+
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+
+    <!-- Prevent dark-mode flash on load -->
+    <script is:inline src="/scripts/theme-init.js"></script>
+  </head>
+  <body class="min-h-screen flex flex-col bg-zinc-50 text-zinc-900 dark:bg-[#09090b] dark:text-zinc-50 selection:bg-indigo-500/30 selection:text-indigo-200">
+    <slot />
+  </body>
+</html>

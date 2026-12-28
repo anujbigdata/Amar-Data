@@ -1,0 +1,111 @@
+---
+title: "Day 47: Complete SQL Keywords Reference & Cross-Dialect Syntax Dictionary"
+description: "Navigate W3Schools' full A-to-Z SQL Keywords reference (ADD, ALTER COLUMN, ALTER VIEW, EXEC, ROWNUM, TRUNCATE TABLE, OUTER JOIN) and understand engine-specific reserved words."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "sql-keywords", "sql-references", "alter-column", "alter-view", "exec", "rownum"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "9 min read"
+course: "sql-basics"
+moduleNumber: 9
+moduleTitle: "SQL Syntax Polish & Complete Dialect References"
+lessonNumber: 47
+---
+
+Think of **SQL Reserved Keywords** like road traffic signs across Indian states: red stop signs (`SELECT`, `WHERE`, `INSERT INTO`, `CREATE TABLE`) mean the exact same thing in Delhi and Bengaluru, while regional highway boards write the same command slightly differently (`LIMIT` vs `TOP` vs `ROWNUM`, or `EXEC` vs `CALL`)!
+
+Knowing the full **SQL Keywords Dictionary** saves you both from dialect bugs AND from accidentally naming a table column `Order` or `Group` without quoting it!
+
+---
+
+## 1. Querying, Filtering, Joining & Set Keywords
+
+| Keyword | What It Does | Key Reminder / Dialect Note |
+| --- | --- | --- |
+| `SELECT`, `DISTINCT`, `AS` | Pick columns, deduplicate, rename output | Quote spaced aliases (`"My Col"` or `[My Col]`) |
+| `FROM`, `WHERE`, `AND`, `OR`, `NOT` | Pick table(s) and filter rows | `NOT` reverses `LIKE`, `IN`, `BETWEEN`, `EXISTS` |
+| `IN`, `BETWEEN`, `LIKE` | Match list, inclusive range, wildcard text | `BETWEEN` is inclusive on both ends |
+| `IS NULL`, `IS NOT NULL` | Test empty / missing values | Never write `= NULL`! |
+| `ORDER BY`, `ASC`, `DESC` | Sort ascending (default) or descending | Runs *after* `SELECT` aliases in SQLite/MySQL/Postgres |
+| `GROUP BY`, `HAVING` | Collapse rows by category & filter groups | `WHERE` filters raw rows; `HAVING` filters groups |
+| `JOIN`, `INNER`, `LEFT`, `RIGHT`, `FULL OUTER JOIN`, `OUTER JOIN` | Combine related tables | Note `SQLite`/`MySQL` emulate `FULL OUTER JOIN` via `UNION` |
+| `UNION`, `UNION ALL` | Stack `SELECT` outputs vertically | `UNION` removes duplicates; `UNION ALL` keeps all |
+| `EXISTS`, `ANY`, `ALL` | Compare outer rows against subqueries | `SOME` is standard SQL's alias for `ANY` |
+| `CASE` | Inline `if / else if / else` logic | Works inside `SELECT`, `ORDER BY`, `WHERE` |
+| `SELECT TOP`, `TOP`, `LIMIT`, `ROWNUM` | Cap maximum rows returned | **`TOP`** (SQL Server), **`LIMIT`** (MySQL/Postgres/SQLite), **`ROWNUM`** (Oracle pre-12c) |
+
+---
+
+## 2. DML, View & Stored Procedure Keywords
+
+| Keyword | What It Does | Dialect Highlight |
+| --- | --- | --- |
+| `INSERT INTO`, `VALUES` | Insert literal row(s) | Always list explicit column names in production code |
+| `INSERT INTO SELECT` | Append query results into an *existing* table | Columns/types must align |
+| `SELECT INTO` | Clone query results into a *brand-new* table | SQL Server/Access/Postgres; MySQL & SQLite use `CREATE TABLE ... AS SELECT` |
+| `UPDATE`, `SET` | Edit existing rows | Double-check `WHERE` every single time! |
+| `DELETE`, `TRUNCATE TABLE` | Delete matching rows vs fast-empty whole table | `TRUNCATE TABLE` wipes all rows cleanly while keeping columns intact |
+| `VIEW`, `CREATE VIEW`, `CREATE OR REPLACE VIEW`, `ALTER VIEW`, `DROP VIEW` | Save, edit, or delete virtual tables | **MySQL/Oracle/Postgres:** `CREATE OR REPLACE VIEW` • **SQL Server:** **`ALTER VIEW`** |
+| `PROCEDURE`, `CREATE PROCEDURE`, `EXEC` | Save and run reusable server SQL routines | **SQL Server:** **`EXEC proc_name`** • **MySQL/Postgres:** **`CALL proc_name()`** |
+
+---
+
+## 3. DDL & Constraint Modification Keywords (Compare These Carefully!)
+
+| Keyword | Action | Watch This Engine Difference |
+| --- | --- | --- |
+| `CREATE`, `DATABASE`, `CREATE DATABASE`, `DROP DATABASE`, `BACKUP DATABASE` | Create, delete, or snapshot databases | `BACKUP DATABASE ... WITH DIFFERENTIAL` is SQL Server syntax; MySQL uses `mysqldump` |
+| `TABLE`, `CREATE TABLE`, `DROP TABLE`, `ALTER`, `ALTER TABLE` | Manage table lifecycle | `DROP TABLE` deletes data **AND** structure |
+| `COLUMN`, `ADD`, **`ALTER COLUMN`**, `DROP COLUMN` | Add, resize, or drop table columns | **SQL Server / MS Access:** `ALTER TABLE t ALTER COLUMN c INT;` • **MySQL:** `MODIFY COLUMN` • **Oracle:** `MODIFY` |
+| `CONSTRAINT`, **`ADD CONSTRAINT`**, **`DROP CONSTRAINT`** | Name or remove table rules | **SQL Server/Oracle:** `DROP CONSTRAINT UC_Person` • **MySQL UNIQUE:** `DROP INDEX UC_Person` |
+| `PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, `CHECK`, `NOT NULL`, `DEFAULT`, **`DROP DEFAULT`** | Enforce column data integrity | **SQL Server/Oracle/Access:** `ALTER COLUMN City DROP DEFAULT` • **MySQL:** `ALTER City DROP DEFAULT` |
+| `INDEX`, `CREATE INDEX`, `CREATE UNIQUE INDEX`, `DROP INDEX` | Create or drop fast lookup structures | SQLite/Oracle: `DROP INDEX idx;` • SQL Server: `DROP INDEX tbl.idx;` • MySQL: `ALTER TABLE tbl DROP INDEX idx;` |
+
+---
+
+## 4. Don't Use Reserved Keywords as Column Names!
+
+If you ever create a column named `Order`, `Group`, `Select`, or `Index`, the parser gets confused between your column and the SQL keyword! Either name columns cleanly (`order_date`, `customer_group`) or wrap them (`"order"` in ANSI SQL/Postgres/SQLite, `` `order` `` in MySQL, `[order]` in SQL Server).
+
+<SqlTryIt
+  title="Keywords & Quoting Lab — Escaping Reserved Words + Schema Evolution"
+  setupSql={`
+    CREATE TABLE deliveries (
+      id INTEGER PRIMARY KEY,
+      "group" TEXT,
+      "order" INTEGER,
+      status TEXT DEFAULT 'Pending'
+    );
+    INSERT INTO deliveries (id, "group", "order", status) VALUES
+      (1, 'North Zone', 101, 'Dispatched'),
+      (2, 'South Zone', 102, 'Pending'),
+      (3, 'West Zone', 103, 'Delivered');
+  `}
+  initialSql={`SELECT
+  id,
+  "group" AS zone_group,
+  "order" AS order_seq,
+  CASE status
+    WHEN 'Delivered' THEN 'Done'
+    ELSE 'In Transit'
+  END AS tracking_flag
+FROM deliveries
+ORDER BY "order" DESC;`}
+  presets={[
+    {
+      label: "Query Quoted Reserved Words + CASE",
+      sql: `SELECT\n  id,\n  "group" AS zone_group,\n  "order" AS order_seq,\n  CASE status\n    WHEN 'Delivered' THEN 'Done'\n    ELSE 'In Transit'\n  END AS tracking_flag\nFROM deliveries\nORDER BY "order" DESC;`
+    },
+    {
+      label: "ALTER TABLE ADD + DROP COLUMN Demo",
+      sql: `DROP TABLE IF EXISTS kw_test;\nCREATE TABLE kw_test AS SELECT id, status FROM deliveries;\nALTER TABLE kw_test ADD COLUMN priority TEXT;\nUPDATE kw_test SET priority = 'Express' WHERE id = 1;\nSELECT * FROM kw_test;`
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Knowing keyword pairs across engines—**`ALTER VIEW`** vs `CREATE OR REPLACE VIEW`, **`EXEC`** vs `CALL`, **`ALTER COLUMN`** vs `MODIFY COLUMN`, **`DROP CONSTRAINT`** vs MySQL `DROP INDEX`—makes switching between jobs painless.
+- Avoid naming columns after SQL reserved words (`group`, `order`, `user`, `index`); prefer descriptive `snake_case` names like `order_id`!

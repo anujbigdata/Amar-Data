@@ -1,0 +1,117 @@
+---
+title: "Day 26: Conversion Functions — CONVERT() & CAST() Type Casting"
+description: "Convert numbers to strings, parse text into DATE/TIME/DATETIME, understand the 1970 two-digit year rule, and switch types safely with CONVERT() and CAST()."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "conversion", "convert", "cast", "datatypes"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 26
+---
+
+Think about copying numbers from a WhatsApp survey into Excel: someone types `"150"` as text so you can't add GST to it, OR a legacy CSV stores dates as `"70-12-12"` (`YY-MM-DD`) and asks: *"Wait — is `'70'` the year **1970** or **2070**?"*
+
+SQL **Conversion Functions** — **`CONVERT()`** and **`CAST()`** — bridge text, numbers, dates, and times cleanly whenever automatic (*implicit*) conversion isn't enough.
+
+---
+
+## 1. Real-Life Analogy: Airport Currency Exchange
+
+- **Implicit Conversion:** Sliding a ₹500 note into a vending machine — SQL tries to auto-convert compatible types quietly behind the scenes.
+- **Explicit Conversion (`CONVERT` / `CAST`):** Going to the currency desk and explicitly saying: *"Turn this integer `150` into `CHAR` text so I can pad or slice it!"*
+
+<ConceptCards
+  title="MySQL CONVERT() & Standard CAST() Decoded"
+  subtitle="Click each card to flip between syntax and surprising edge-case outputs."
+  cards={[
+    {
+      term: "CONVERT(150, CHAR) & CHAR(4)",
+      badge: "Number / Date -> Text",
+      summary: "Turns numbers or dates into character text; CHAR(4) slices exact length 4 from the left.",
+      example: "CONVERT(hire_date, CHAR(4))  ->  '2021', '2020', '2018'"
+    },
+    {
+      term: "The 1970 Century Pivot Rule",
+      badge: "2-Digit Years",
+      summary: "Years 70–99 convert to 19xx (1970–1999); years 00–69 convert to 20xx (2000–2069).",
+      example: "CONVERT('70-12-12', DATE) -> 1970-12-12 | CONVERT('14-12-14', DATE) -> 2014-12-14"
+    },
+    {
+      term: "Extracting TIME & DATETIME",
+      badge: "Clock Formatting",
+      summary: "Strings like '14:12:14' become '2014-12-14 00:00:00' under DATETIME; TIME pulls clock values.",
+      example: "CONVERT('12:12:12 21:03:06', TIME) -> '21:03:06'"
+    },
+    {
+      term: "CAST(expr AS datatype)",
+      badge: "Universal Standard SQL",
+      summary: "Works across MySQL, PostgreSQL, SQLite, and SQL Server cleanly!",
+      example: "CAST(150 AS CHAR)  /* or CAST(salary AS REAL) / CAST('2021' AS INTEGER) */"
+    }
+  ]}
+/>
+
+---
+
+## 2. Surprising MySQL `CONVERT()` Quirk: `'12-12-12'` vs `'12:12:12 21:03:06'`
+
+Look closely at these two examples from your class notes so an interview question never trips you up:
+1. `SELECT CONVERT('12-12-12', TIME);` -> **`00:00:12`**!
+   Why?! With hyphens instead of colons, MySQL initially sees a numeric-looking string `'12'` before `-` and reads seconds (`12` -> `00:00:12`)! Use proper colons (`'12:12:12'`) when writing real time literals.
+2. `SELECT CONVERT('12:12:12 21:03:06', TIME);` -> **`21:03:06`**!
+   Because it sees two timestamp groups separated by a space, MySQL treats the first group as a date (`2012-12-12`) and returns the time portion (`21:03:06`)!
+
+---
+
+## 3. Practice `CAST()` & Type Inspection Live
+
+<Callout type="note" title="MySQL vs SQLite Syntax Note">
+  <code>CONVERT(value, type)</code> is MySQL syntax, whereas ANSI standard <code>CAST(expr AS type)</code> works everywhere (in SQLite, use <code>CAST(150 AS TEXT)</code>, <code>CAST('150' AS INTEGER)</code>, or <code>CAST(1200 AS REAL)</code>, plus <code>DATE()</code> / <code>TIME()</code> / <code>DATETIME()</code>). Try <code>TYPEOF()</code> in the lab below to inspect every converted column's real runtime data type!
+</Callout>
+
+<SqlTryIt
+  title="Interactive Lab — CAST(), TYPEOF() & Date/Time Parsing"
+  description="Convert integers to text, force floating-point division with CAST(... AS REAL), extract year numbers, and verify types live."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  hire_date TEXT,
+  salary INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', '2021-01-22', 78000),
+  (2, 'tom',   '2020-09-22', 84200),
+  (5, 'anjel', '2019-09-26', 42200),
+  (6, 'ram',   '2018-12-26', 64200);
+  `}
+  initialSql={`SELECT\n  150 AS raw_int,\n  TYPEOF(150) AS raw_type,\n  CAST(150 AS TEXT) AS as_text,\n  TYPEOF(CAST(150 AS TEXT)) AS cast_type,\n  CAST('2014-12-14' AS DATE) AS date_text,\n  TIME('21:03:06') AS parsed_time;`}
+  presets={[
+    {
+      label: "Year String & Year Integer via CAST",
+      sql: "SELECT first_name, hire_date,\n  CAST(SUBSTR(hire_date, 1, 4) AS TEXT) AS yr_char4,\n  CAST(SUBSTR(hire_date, 1, 4) AS INTEGER) AS yr_int,\n  TYPEOF(CAST(SUBSTR(hire_date, 1, 4) AS INTEGER)) AS int_type\nFROM employee;",
+      note: "Equivalent of MySQL's CONVERT(hire_date, CHAR(4)) + integer casting!"
+    },
+    {
+      label: "Fix Integer Division via CAST AS REAL",
+      sql: "SELECT\n  1200 / 500 AS integer_div,\n  CAST(1200 AS REAL) / 500 AS decimal_div;",
+      note: "Casting just one side to REAL avoids accidental integer truncation!"
+    },
+    {
+      label: "Normalize Date & Datetime Strings",
+      sql: "SELECT\n  DATE('2014-12-14') AS iso_date,\n  DATETIME('2014-12-14 00:00:00') AS iso_datetime,\n  TIME('2012-12-12 21:03:06') AS extracted_time;",
+      note: "Safely normalizes unambiguous YYYY-MM-DD timestamps across all engines."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Always prefer **`CAST(expr AS type)`** when writing portable SQL across MySQL, PostgreSQL, and SQLite.
+- Remember MySQL's two-digit year cutoff: **`70–99` -> `19xx`**, **`00–69` -> `20xx`** (or better yet, always write 4-digit `'YYYY-MM-DD'` dates!).
+- Use `CAST(value AS REAL)` (or `DECIMAL` in MySQL) whenever dividing integers that need exact decimal accuracy.

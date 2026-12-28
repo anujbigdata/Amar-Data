@@ -1,0 +1,14 @@
+---
+import ConstraintGatekeeper from './ConstraintGatekeeper';
+import type { SimulatorAction } from './ConstraintGatekeeper';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  columns: string[];
+  initialRows: string[][];
+  actions: SimulatorAction[];
+}
+---
+
+<ConstraintGatekeeper client:load {...Astro.props} />

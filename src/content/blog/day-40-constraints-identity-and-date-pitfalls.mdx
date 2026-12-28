@@ -1,0 +1,130 @@
+---
+title: "Day 40: CHECK & DEFAULT Rules, Cross-DB Identity & Date-Time Pitfalls"
+description: "Master multi-column named CHECK constraints, ALTER TABLE constraint drops, DEFAULT system dates, cross-DB AUTO_INCREMENT/IDENTITY/SEQUENCE, and avoiding timestamp match bugs."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "check", "default", "identity", "dates", "constraints"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 8
+moduleTitle: "Database Administration, Constraints, Indexing & Security"
+lessonNumber: 40
+---
+
+Earlier in **Module 2** we introduced basic constraints and `AUTO_INCREMENT`. Today we go deeper into the **production subtleties** engineers bump into across MySQL, SQL Server, Oracle, and SQLite:
+1. Naming & dropping **multi-column `CHECK`** rules (`CONSTRAINT chk_Voter CHECK (age >= 18 AND city = 'Delhi')`).
+2. Setting **static & automatic date `DEFAULT`** values (`DEFAULT 'Mumbai'`, `CURRENT_DATE()`, `GETDATE()`) and modifying/dropping them later.
+3. Setting custom starting seeds for IDs across dialects (**MySQL `AUTO_INCREMENT=100`**, **SQL Server `IDENTITY(10, 5)`**, **Oracle `SEQUENCE`**).
+4. **The Classic Date-vs-Timestamp Equality Trap** that returns **0 rows silently**!
+
+---
+
+## 1. Multi-Column `CHECK` & `DEFAULT` Rules + `ALTER TABLE`
+
+Think of an **Election Voter Registration portal**:
+- Everyone registering MUST be `age >= 18` AND belong to a valid state (`CHECK`), and if they leave `city` blank it auto-fills `'Mumbai'` (`DEFAULT`).
+
+```sql
+CREATE TABLE voters (
+  id INTEGER PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  age INTEGER,
+  city TEXT DEFAULT 'Mumbai',
+  registered_on DATE DEFAULT (DATE('now')),  -- MySQL: CURRENT_DATE() | SQL Server: CAST(GETDATE() AS date)
+  CONSTRAINT chk_voter CHECK (age >= 18 AND city IN ('Mumbai', 'Delhi', 'Bengaluru'))
+);
+```
+
+### Adding & Dropping Constraints Later (Watch Dialect Syntax!)
+- **Add named CHECK later:** `ALTER TABLE voters ADD CONSTRAINT chk_voter CHECK (age >= 18 AND city = 'Mumbai');`
+- **Drop CHECK:**
+  - **SQL Server / Oracle / Access:** `ALTER TABLE voters DROP CONSTRAINT chk_voter;`
+  - **MySQL:** `ALTER TABLE voters DROP CHECK chk_voter;` *(uses `DROP CHECK`, not `DROP CONSTRAINT`!)*
+- **Add / Drop DEFAULT later:**
+  - **MySQL:** `ALTER TABLE voters ALTER city SET DEFAULT 'Mumbai';` / `ALTER city DROP DEFAULT;`
+  - **SQL Server:** `ALTER TABLE voters ADD CONSTRAINT df_city DEFAULT 'Mumbai' FOR city;` / `DROP CONSTRAINT df_city;`
+  - **Oracle:** `ALTER TABLE voters MODIFY city DEFAULT 'Mumbai';`
+
+---
+
+## 2. Custom Identity Seeds Across Databases
+
+| Database Engine | Auto-ID Syntax (Start at 100, step by 1 — or step by 5!) |
+| --- | --- |
+| **MySQL** | `id INT AUTO_INCREMENT PRIMARY KEY` -> change seed with `ALTER TABLE t AUTO_INCREMENT = 100;` |
+| **SQL Server** | `id INT IDENTITY(1,1) PRIMARY KEY` -> custom start/step: `IDENTITY(10, 5)` gives `10, 15, 20...`! |
+| **MS Access** | `id AUTOINCREMENT PRIMARY KEY` -> `AUTOINCREMENT(10, 5)` |
+| **Oracle** | Create `CREATE SEQUENCE seq_person MINVALUE 1 START WITH 1 INCREMENT BY 1;`, insert using `seq_person.nextval` |
+
+---
+
+## 3. Avoid This Sneaky Date Query Bug (`'2025-11-11'` vs `'2025-11-11 13:23:44'`)
+
+Suppose your `orders` table uses a `DATETIME` column (`order_date`), storing `'2025-11-11 13:23:44'`.
+You run:
+```sql
+SELECT * FROM orders WHERE order_date = '2025-11-11';
+```
+**Result: ZERO ROWS!** Why?! Because `'2025-11-11'` implicitly means midnight (`00:00:00`), which does **not equal** `13:23:44`! Always store plain `DATE` when you don't need hours/minutes, OR filter timestamps using **`DATE(order_date) = '2025-11-11'`** or a range (`>= '2025-11-11' AND < '2025-11-12'`)!
+
+---
+
+## 4. Test Named `CHECK` Violations, Defaults & Date Equality Live
+
+<SqlTryIt
+  title="Interactive Lab — CHECK/DEFAULT Constraints & Date Equality Fix"
+  description="Inspect auto-filled DEFAULT cities & dates, test CHECK failures, and see why DATE(order_ts) saves timestamp searches!"
+  setupSql={`
+CREATE TABLE voters (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  age INTEGER,
+  city TEXT DEFAULT 'Mumbai',
+  CONSTRAINT chk_voter CHECK (age >= 18)
+);
+INSERT INTO voters (name, age) VALUES ('Aarav', 21);
+INSERT INTO voters (name, age, city) VALUES ('Diya', 25, 'Pune');
+
+CREATE TABLE ticket_orders (
+  order_id INTEGER PRIMARY KEY,
+  item TEXT,
+  order_ts TEXT
+);
+INSERT INTO ticket_orders VALUES
+  (1, 'Tatkal Express #1', '2025-11-11 13:23:44'),
+  (2, 'Tatkal Express #2', '2025-11-11 11:12:01'),
+  (3, 'Vande Bharat',      '2025-11-10 09:05:00');
+  `}
+  initialSql={`SELECT * FROM voters;`}
+  presets={[
+    {
+      label: "Verify DEFAULT City ('Mumbai')",
+      sql: "INSERT INTO voters (name, age) VALUES ('Meera', 19);\nSELECT * FROM voters;",
+      note: "Meera omitted city — SQLite auto-filled 'Mumbai' via DEFAULT!"
+    },
+    {
+      label: "Test CHECK Constraint Failure (age 16)",
+      sql: "INSERT INTO voters (name, age) VALUES ('MinorUser', 16);",
+      note: "CHECK (age >= 18) cleanly aborts this INSERT and prints a constraint failure error!"
+    },
+    {
+      label: "Why Equality Fails on Datetimes",
+      sql: "SELECT * FROM ticket_orders WHERE order_ts = '2025-11-11';",
+      note: "Returns 0 rows because order_ts stores time components ('13:23:44')!"
+    },
+    {
+      label: "Fix Date Filter With DATE(order_ts)",
+      sql: "SELECT * FROM ticket_orders WHERE DATE(order_ts) = '2025-11-11';",
+      note: "Safely matches both Nov 11 bookings regardless of time!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Naming multi-column constraints (`CONSTRAINT chk_voter CHECK (...)`) makes dropping or debugging them much easier (`DROP CHECK` in MySQL vs `DROP CONSTRAINT` elsewhere).
+- `IDENTITY(10, 5)` in SQL Server sets custom start + increment steps, while MySQL adjusts seeds via `ALTER TABLE ... AUTO_INCREMENT = 100`.
+- Never compare a full `DATETIME` column (`'2025-11-11 13:23:44'`) against a bare date string (`= '2025-11-11'`) unless you wrap it with `DATE(...)` or use a range!

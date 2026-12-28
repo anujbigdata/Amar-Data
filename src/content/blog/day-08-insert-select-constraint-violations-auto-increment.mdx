@@ -1,0 +1,231 @@
+---
+title: "Day 8: INSERT, SELECT, Constraint Violations, AUTO_INCREMENT & PK Types"
+description: "Insert rows safely, observe NOT NULL, PRIMARY KEY, CHECK, and DEFAULT behavior in action, configure AUTO_INCREMENT, and compare Natural vs Surrogate keys."
+pubDate: "2026-12-21"
+author: "Anuj Singh"
+tags: ["sql-basics", "insert", "constraints", "auto-increment", "keys"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 2
+moduleTitle: "SQL Building Blocks, Keys & Table Operations"
+lessonNumber: 8
+---
+
+Now that we know how to create and alter the `student` table, let us insert data, query it with `SELECT`, intentionally trigger constraint violations to see how SQL protects data integrity, and add `AUTO_INCREMENT`.
+
+## Inserting Data into a Table
+
+### Syntax 1: Positional Values (Matches Table Column Order)
+```sql
+INSERT INTO student VALUES (1, 'JOHN', 21, 72);
+```
+
+### Syntax 2: Explicit Column List (Flexible Order)
+```sql
+INSERT INTO student (s_id, name, age, grade) VALUES (2, 'MIKE', 20, 68);
+```
+
+If you omit the column list and pass values in the wrong order, MySQL rejects the type mismatch:
+```sql
+INSERT INTO student VALUES ('KATE', 3, 22, 86);
+-- ERROR 1366 (HY000): Incorrect integer value: 'KATE' for column 's_id'
+
+-- Fix: list the matching column names explicitly
+INSERT INTO student (name, s_id, age, grade) VALUES ('KATE', 3, 22, 86);
+```
+
+## Querying Data with `SELECT`
+
+```sql
+-- Fetch specific columns
+SELECT s_id, name, age, grade FROM student;
+
+-- Fetch all columns
+SELECT * FROM student;
+```
+
+---
+
+## Testing Constraint Violations in Action
+
+Suppose we have `student` defined with:
+- `s_id` (`PRIMARY KEY`)
+- `name` (`NOT NULL`)
+- `age` (`CHECK (age > 18)`, nullable)
+- `grade` (`DEFAULT 0.0`)
+
+Watch what happens on invalid vs. partial inserts:
+
+### 1. Duplicate Primary Key (`ERROR 1062`)
+```sql
+INSERT INTO student VALUES (4, 'ANDY', 21, 94); -- Succeeds
+INSERT INTO student VALUES (4, 'ANDY', 21, 94);
+-- ERROR 1062 (23000): Duplicate entry '4' for key 'student.PRIMARY'
+```
+`PRIMARY KEY` combines `UNIQUE` + `NOT NULL`, so duplicate keys are rejected.
+
+### 2. Missing `NOT NULL` Column (`ERROR 1364`)
+```sql
+INSERT INTO student (s_id, age, grade) VALUES (5, 21, 88.2);
+-- ERROR 1364 (HY000): Field 'name' doesn't have a default value
+```
+
+### 3. Missing `PRIMARY KEY` Column (`ERROR 1364`)
+```sql
+INSERT INTO student (name, age, grade) VALUES ('TOM', 23, 89.2);
+-- ERROR 1364 (HY000): Field 's_id' doesn't have a default value
+```
+
+### 4. `CHECK` Constraint Violation (`ERROR 3819`)
+```sql
+INSERT INTO student VALUES (7, 'TOM', 16, 76.4);
+-- ERROR 3819 (HY000): Check constraint 'student_chk_1' is violated.
+```
+Because `age` must satisfy `age > 18`, inserting `16` is blocked.
+
+### 5. Omitting a Column with `DEFAULT` vs. a Nullable Column
+```sql
+-- Grade omitted -> automatically receives DEFAULT 0.00
+INSERT INTO student (s_id, name, age) VALUES (7, 'BOB', 22);
+
+-- Age omitted -> automatically receives NULL (nullable, no DEFAULT)
+INSERT INTO student (s_id, name, grade) VALUES (8, 'ALEX', 98.9);
+```
+
+<Callout type="note" title="Physical Ordering by Primary Key">
+  When querying <code>SELECT * FROM student;</code>, rows appear ordered ascending by <code>s_id</code> because MySQL's InnoDB engine clusters and orders records by the <code>PRIMARY KEY</code>.
+</Callout>
+
+<ConstraintSimulator
+  title="Interactive Student Table Gatekeeper (Test All 6 Scenarios!)"
+  subtitle="Click each INSERT attempt to see whether MySQL accepts the row or rejects it with a constraint error."
+  columns={["s_id (PK)", "name (NOT NULL)", "age (CHECK > 18)", "grade (DEFAULT 0.0)"]}
+  initialRows={[
+    ["1", "JOHN", "21", "72.00"],
+    ["4", "ANDY", "21", "94.00"]
+  ]}
+  actions={[
+    {
+      id: "dup-pk",
+      label: "Duplicate PK (s_id=4)",
+      sqlCommand: "INSERT INTO student VALUES (4, 'ANDY', 21, 94);",
+      allowed: false,
+      outputMessage: "ERROR 1062 (23000): Duplicate entry '4' for key 'student.PRIMARY'",
+      explanation: "PRIMARY KEY enforces UNIQUE + NOT NULL. Since s_id=4 already exists, the duplicate entry is rejected."
+    },
+    {
+      id: "missing-name",
+      label: "Missing Name (NOT NULL)",
+      sqlCommand: "INSERT INTO student (s_id, age, grade) VALUES (5, 21, 88.2);",
+      allowed: false,
+      outputMessage: "ERROR 1364 (HY000): Field 'name' doesn't have a default value",
+      explanation: "name was declared NOT NULL with no DEFAULT, so omitting it is aborted."
+    },
+    {
+      id: "bad-age",
+      label: "Age = 16 (CHECK > 18)",
+      sqlCommand: "INSERT INTO student VALUES (7, 'TOM', 16, 76.4);",
+      allowed: false,
+      outputMessage: "ERROR 3819 (HY000): Check constraint 'student_chk_1' is violated",
+      explanation: "The CHECK (age > 18) rule rejects 16 immediately."
+    },
+    {
+      id: "default-grade",
+      label: "Omit Grade (DEFAULT 0.0)",
+      sqlCommand: "INSERT INTO student (s_id, name, age) VALUES (7, 'BOB', 22);",
+      allowed: true,
+      outputMessage: "Query OK, 1 row affected (grade defaulted to 0.00)",
+      explanation: "Since grade has DEFAULT 0.0, leaving it out smoothly fills 0.00 instead of failing.",
+      resultingRows: [
+        ["1", "JOHN", "21", "72.00"],
+        ["4", "ANDY", "21", "94.00"],
+        ["7", "BOB", "22", "0.00"]
+      ]
+    },
+    {
+      id: "nullable-age",
+      label: "Omit Age (Nullable)",
+      sqlCommand: "INSERT INTO student (s_id, name, grade) VALUES (8, 'ALEX', 98.9);",
+      allowed: true,
+      outputMessage: "Query OK, 1 row affected (age stored as NULL)",
+      explanation: "age is nullable without a DEFAULT, so omitting it inserts NULL.",
+      resultingRows: [
+        ["1", "JOHN", "21", "72.00"],
+        ["4", "ANDY", "21", "94.00"],
+        ["8", "ALEX", "NULL", "98.90"]
+      ]
+    },
+    {
+      id: "auto-inc",
+      label: "AUTO_INCREMENT Jump (101 -> 102)",
+      sqlCommand: "INSERT INTO student VALUES (101, 'MERCY', 19, 79.2);\nINSERT INTO student (name, age, grade) VALUES ('ADAM', 21, 83.2);",
+      allowed: true,
+      outputMessage: "Query OK — ADAM automatically assigned s_id = 102",
+      explanation: "Manually inserting 101 jumps the AUTO_INCREMENT counter forward, so the next row without s_id gets 102!",
+      resultingRows: [
+        ["1", "JOHN", "21", "72.00"],
+        ["4", "ANDY", "21", "94.00"],
+        ["101", "MERCY", "19", "79.20"],
+        ["102", "ADAM", "21", "83.20"]
+      ]
+    }
+  ]}
+/>
+
+---
+
+## Using `AUTO_INCREMENT`
+
+`AUTO_INCREMENT` automatically generates sequential unique integers for new rows—commonly attached to a `PRIMARY KEY`:
+
+```sql
+ALTER TABLE student MODIFY s_id TINYINT AUTO_INCREMENT;
+```
+
+Notice in `DESCRIBE student;` that `s_id` keeps `Key = PRI` while `Extra` gains `auto_increment`!
+
+<Callout type="warning" title="Key Requirement for AUTO_INCREMENT">
+  MySQL allows only <strong>one</strong> <code>AUTO_INCREMENT</code> column per table, and it <strong>must be a key</strong>. Running <code>ALTER TABLE student MODIFY age TINYINT AUTO_INCREMENT;</code> triggers: <code>ERROR 1075 (42000): Incorrect table definition; there can be only one auto column and it must be defined as a key</code>.
+</Callout>
+
+### Advancing the Sequence
+With 8 rows currently in `student`:
+```sql
+INSERT INTO student (name, age, grade) VALUES ('RAM', 19, 88);
+-- s_id automatically becomes 9
+```
+
+You can also jump ahead by inserting an explicit ID:
+```sql
+INSERT INTO student VALUES (101, 'MERCY', 19, 79.2);
+INSERT INTO student (name, age, grade) VALUES ('ADAM', 21, 83.2);
+-- ADAM automatically receives s_id = 102
+```
+
+---
+
+## Two Types of Primary Keys
+
+1. **Natural Key:** A real-world attribute that is already unique and cannot be generated by `AUTO_INCREMENT` (e.g., **Email**, **SSN**).
+2. **Surrogate Key:** An artificial identifier generated programmatically or via `AUTO_INCREMENT` solely to identify rows (e.g., **`student_id`**).
+
+<SqlTryIt
+  title="Try It Live: Test INSERT & Constraint Rules in SQL"
+  description="Try running an INSERT (or trigger a CHECK error!) and view the resulting rows live."
+  setupSql={`CREATE TABLE student (
+    s_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    age INTEGER CHECK (age > 18),
+    grade REAL DEFAULT 0.0
+  );
+  INSERT INTO student (s_id, name, age, grade) VALUES
+    (1, 'JOHN', 21, 72.00),
+    (2, 'MIKE', 20, 68.00);`}
+  initialSql={`INSERT INTO student (name, age) VALUES ('BOB', 22);
+SELECT * FROM student;`}
+  presets={[
+    { label: "Auto-ID + DEFAULT Grade", sql: "INSERT INTO student (name, age) VALUES ('BOB', 22);\nSELECT * FROM student;", note: "Notice s_id auto-increments to 3 and grade automatically defaults to 0.0!" },
+    { label: "Trigger CHECK Error (age=16)", sql: "INSERT INTO student (name, age, grade) VALUES ('TOM', 16, 85.0);", note: "Watch SQLite abort the insert because CHECK (age > 18) is violated." }
+  ]}
+/>

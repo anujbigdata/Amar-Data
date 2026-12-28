@@ -1,0 +1,120 @@
+---
+title: "Day 14: Pattern Matching with the LIKE Operator (% & _ Wildcards)"
+description: "Search partial names, exact character positions, email fragments, February hires, and 6-digit salaries using SQL LIKE wildcards % and _."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "like", "wildcards", "pattern-matching"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "9 min read"
+course: "sql-basics"
+moduleNumber: 3
+moduleTitle: "Filtering, Concatenation & Query Operators"
+lessonNumber: 14
+---
+
+Think about searching your **phone contacts** or **Spotify library**: you don't remember if a friend's name is spelled `Rohan` or `Rohaan`, so you type `ro...` and let autocomplete match the rest. Or maybe you want every photo taken in **February** regardless of the year (`____-02%`).
+
+That partial-text search in SQL is the **`LIKE` operator**!
+
+---
+
+## 1. The Two Wildcards: `_` vs `%`
+
+- **`%` (Percent Sign):** Matches **zero, one, or many characters** (elastic length!).
+- **`_` (Underscore):** Matches **strictly one character** — like a single blank tile in *Wordle* or *Hangman*.
+
+---
+
+## 2. Interactive Pattern Matcher Lab
+
+Click any preset pattern below (or type your own `%` and `_` pattern!) and watch **every letter highlight character-by-character** on the live `employee` table!
+
+<WildcardLab />
+
+---
+
+## 3. All 16 Real-World Scenarios You Should Master
+
+Let's group the class patterns by **how analysts think about positions**:
+
+### A. Anchored at the Start or End
+1. **Starts with `'an'` (`'an%'`):** Matches `andy` and `anjel`.
+2. **Ends with `'r'` (`last_name LIKE '%r'`):** Matches `taylor`, `nair`, and `kumar`.
+3. **Contains `'ma'` anywhere (`last_name LIKE '%ma%'`):** Matches `kumar` (`ku[ma]r`) and `sharma` (`shar[ma]`).
+4. **Contains `'a'` anywhere (`first_name LIKE '%a%'`):** Matches `andy`, `anjel`, `ram`, and `rohan`.
+5. **Has consecutive `'ll'` (`first_name LIKE '%ll%'`):** Matches `kelly`.
+6. **Contains `'a'` at least twice (`last_name LIKE '%a%a%'`):** Matches `sharma` (`sh[a]rm[a]`).
+
+### B. Exact Character Slots with `_`
+7. **2nd character is `'o'` (`first_name LIKE '_o%'`):** One slot before `o` -> matches `tom`, `rohan`, `john`.
+8. **Starts with `'r'` and at least 3 chars long (`first_name LIKE 'r__%'`):** Matches `ram` and `rohan`.
+9. **3rd character from the end is `'l'` (`last_name LIKE '%l__'`):** Matches `taylor` (`tay[l]or`) and `whalen` (`wha[l]en`).
+10. **3rd char `'a'` AND ends with `'a'` (`last_name LIKE '__a%a'`):** Matches `sharma` (`sh[a]rm[a]`).
+11. **Exactly 5 chars long with 3rd char `'h'` (`first_name LIKE '__h__'`):** Matches `rohan` (`ro[h]an`).
+
+### C. Searching Dates & Numbers as Text!
+12. **6-digit salary (`salary LIKE '______'` — 6 underscores):** Matches `john` (`124200`).
+13. **Salary starts with `'4'` (`salary LIKE '4%'`):** Matches `andy` (`42200`) and `anjel` (`42200`).
+14. **Salary ends with `'000'` (`salary LIKE '%000'`):** Matches `kelly` (`78000`).
+15. **Hired in 2018 (`hire_date LIKE '2018%'`):** Matches `ram` (`2018-12-26`).
+16. **Hired in February of ANY year (`hire_date LIKE '____-02%'`):** Four `_` slots skip the year, lock `-02`, and match `andy` (`2021-02-27`), `rohan` (`2021-02-09`), and `john` (`2021-02-09`)!
+
+---
+
+## 4. Test `LIKE` Patterns Against Live SQL
+
+<SqlTryIt
+  title="Interactive Lab — Real LIKE Queries on Employee Data"
+  description="Run date, salary-digit, and positional underscore patterns in live SQLite."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  hire_date TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis', 'davis@gmail.com', '2021-01-22', 78000, 80),
+  (2, 'tom',   'taylor', 'tom@gmail.com',  '2020-09-22', 84200, 70),
+  (3, 'mike',  'whalen', 'mike@gmail.com', '2021-06-30', 98200, 50),
+  (4, 'andy',  'lumb',   'andy@gmail.com', '2021-02-27', 42200, 80),
+  (5, 'anjel', 'nair',   'anj@gmail.com',  '2019-09-26', 42200, 40),
+  (6, 'ram',   'kumar',  'ram@gmail.com',  '2018-12-26', 64200, 40),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',   '2021-02-09', 84200, 20),
+  (8, 'john',  'king',   'j0@gmail.com',   '2021-02-09', 124200, 20);
+  `}
+  initialSql={`SELECT first_name, last_name, hire_date\nFROM employee\nWHERE hire_date LIKE '____-02%';`}
+  presets={[
+    {
+      label: "Hired in February ('____-02%')",
+      sql: "SELECT first_name, last_name, hire_date FROM employee\nWHERE hire_date LIKE '____-02%';",
+      note: "Matches all 2021 February hires regardless of year or day."
+    },
+    {
+      label: "Last 3rd Char 'l' ('%l__')",
+      sql: "SELECT first_name, last_name FROM employee\nWHERE last_name LIKE '%l__';",
+      note: "Two underscores force 2 trailing characters after 'l': taylor, whalen."
+    },
+    {
+      label: "5 Letters, 3rd = 'h' ('__h__')",
+      sql: "SELECT first_name, last_name FROM employee\nWHERE first_name LIKE '__h__';",
+      note: "Only rohan has length 5 with 'h' right in the middle."
+    },
+    {
+      label: "6-Digit Salary ('______')",
+      sql: "SELECT first_name, last_name, salary FROM employee\nWHERE salary LIKE '______';",
+      note: "Counts 6 characters — picks out john (124200)."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `%` means *"any number of characters (even zero)"*; `_` means *"exact count: 1 character"*.
+- Combining `_` + `%` (such as `'r__%'` or `'____-02%'`) unlocks both fixed-position and minimum-length searches.
+- Next up: what happens when the text itself literally contains a `%` or `_` character (like promo codes `50%OFF` or usernames `john_doe`)? That's **Day 15 (`ESCAPE`)**!

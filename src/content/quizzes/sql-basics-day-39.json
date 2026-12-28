@@ -1,0 +1,78 @@
+{
+  "title": "Day 39: Database Lifecycle — CREATE, DROP & BACKUP DATABASE",
+  "description": "Test database creation, listing, safe dropping, and Full vs Differential backup strategies.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 8,
+  "moduleTitle": "Database Administration, Constraints, Indexing & Security",
+  "lessonNumber": 39,
+  "lessonSlug": "day-39-database-lifecycle-create-drop-backup",
+  "questions": [
+    {
+      "id": "d39-q1",
+      "question": "Which command permanently removes an entire database—including all of its tables, views, stored procedures, and data?",
+      "options": [
+        "`TRUNCATE DATABASE testDB;`",
+        "`DROP DATABASE testDB;`",
+        "`DELETE FROM testDB;`",
+        "`BACKUP DATABASE testDB;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`DROP DATABASE` deletes the whole database container and every schema object and row inside it."
+    },
+    {
+      "id": "d39-q2",
+      "question": "How do you check the list of existing databases in **MySQL** vs **SQL Server**?",
+      "options": [
+        "MySQL: `LIST DB;` | SQL Server: `SHOW ALL;`",
+        "MySQL: `SHOW DATABASES;` | SQL Server: `SELECT name FROM sys.databases;`",
+        "Both use `DESCRIBE DATABASES;`",
+        "MySQL: `sys.databases` | SQL Server: `SHOW DATABASES;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "MySQL provides `SHOW DATABASES;`, while SQL Server exposes existing databases in the system view `sys.databases`."
+    },
+    {
+      "id": "d39-q3",
+      "question": "What does a **`WITH DIFFERENTIAL`** backup save compared to a regular full `BACKUP DATABASE`?",
+      "options": [
+        "It backs up ONLY tables missing a Primary Key",
+        "It saves **only the data that changed since the last full backup**, reducing backup time significantly",
+        "It deletes older records automatically",
+        "It backs up database schema without any rows"
+      ],
+      "correctIndex": 1,
+      "explanation": "A differential backup only writes changes made after the previous full backup, making daily backups much faster."
+    },
+    {
+      "id": "d39-q4",
+      "question": "What prerequisite MUST exist before you can take a **`WITH DIFFERENTIAL`** backup?",
+      "options": [
+        "At least 5 users logged in",
+        "At least **one prior Full Backup** of that database",
+        "All indexes must be dropped first",
+        "A `VIEW` must exist"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because differential backups store changes *relative to the last full backup*, a full baseline backup must exist first!"
+    },
+    {
+      "id": "d39-q5",
+      "question": "Why should you always set `TO DISK = 'D:\\backups\\testDB.bak'` to a **different physical drive** from the live database?",
+      "options": [
+        "SQL Server blocks backups on the C: drive permanently",
+        "So a hard-drive crash on the database drive doesn't wipe out both your live database AND your backup file together",
+        "Because `D:` compresses SQL faster automatically",
+        "To let `DROP DATABASE` run automatically"
+      ],
+      "correctIndex": 1,
+      "explanation": "Storing backups on a separate drive or remote storage ensures your recovery copy survives hardware failure on the primary disk."
+    }
+  ]
+}

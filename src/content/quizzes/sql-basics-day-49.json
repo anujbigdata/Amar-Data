@@ -1,0 +1,78 @@
+{
+  "title": "Day 49: SQL Server (T-SQL) & MS Access Functions Reference",
+  "description": "Test SQL Server (STUFF, CHARINDEX, PATINDEX, DATALENGTH, DATENAME vs DATEPART, IIF) and MS Access (InstrRev, Fix vs Int, DateSerial) functions.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 9,
+  "moduleTitle": "SQL Syntax Polish & Complete Dialect References",
+  "lessonNumber": 49,
+  "lessonSlug": "day-49-sql-server-and-ms-access-functions-reference",
+  "questions": [
+    {
+      "id": "d49-q1",
+      "question": "What does `SELECT STUFF('9876543210', 1, 6, 'XXXXXX');` return in **SQL Server**?",
+      "options": [
+        "`XXXXXX9876543210`",
+        "`XXXXXX3210`",
+        "`987654XXXXXX`",
+        "`3210`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`STUFF(string, start, length, new_string)` deletes `6` characters starting at position `1` (`'987654'`) and inserts `'XXXXXX'`, leaving `'XXXXXX3210'`."
+    },
+    {
+      "id": "d49-q2",
+      "question": "How do SQL Server's **`DATENAME(weekday, dt)`** and **`DATEPART(weekday, dt)`** differ?",
+      "options": [
+        "`DATENAME` returns the text name (e.g., `'Saturday'`), whereas `DATEPART` returns an integer number",
+        "`DATEPART` handles strings and `DATENAME` handles only years",
+        "`DATENAME` modifies the table permanently",
+        "There is no difference; they are synonyms"
+      ],
+      "correctIndex": 0,
+      "explanation": "In T-SQL, `DATENAME` always returns a string (such as `'August'` or `'Saturday'`), while `DATEPART` always returns an integer."
+    },
+    {
+      "id": "d49-q3",
+      "question": "When comparing **`CHARINDEX()`** vs **`PATINDEX()`** in SQL Server, when MUST you choose `PATINDEX()`?",
+      "options": [
+        "When you need wildcard matching like `'%[0-9]%'` to locate where the first digit starts inside a string",
+        "When you want to count trailing spaces in bytes",
+        "When you want to sort two dates",
+        "When multiplying two numeric columns"
+      ],
+      "correctIndex": 0,
+      "explanation": "`CHARINDEX()` searches only for an exact literal substring, whereas `PATINDEX()` supports wildcard pattern expressions like `%pattern%` or `%[0-9]%`."
+    },
+    {
+      "id": "d49-q4",
+      "question": "In **MS Access**, what do **`Fix(-7.8)`** and **`Int(-7.8)`** return respectively?",
+      "options": [
+        "Both return `-8`",
+        "`Fix(-7.8)` returns **`-7`** (truncates toward zero), while `Int(-7.8)` returns **`-8`** (rounds down toward negative infinity)",
+        "`Fix(-7.8)` returns `-8`, while `Int(-7.8)` returns `-7`",
+        "Both return `7`"
+      ],
+      "correctIndex": 1,
+      "explanation": "For positive numbers `Fix` and `Int` behave identically, but for negative numbers `Fix()` drops the decimal (`-7`) while `Int()` steps down to the next lower integer (`-8`)."
+    },
+    {
+      "id": "d49-q5",
+      "question": "What does MS Access's **`Val('560001-BLR')`** return?",
+      "options": [
+        "`560001` (reads leading numbers and stops cleanly when hitting the non-numeric `'-'`)",
+        "A type conversion error",
+        "`'560001-BLR'` unchanged",
+        "`0`"
+      ],
+      "correctIndex": 0,
+      "explanation": "`Val()` parses numeric digits from the left side of a string and stops immediately at the first non-numeric character (`-`)."
+    }
+  ]
+}

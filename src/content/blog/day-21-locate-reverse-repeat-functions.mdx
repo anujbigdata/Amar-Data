@@ -1,0 +1,112 @@
+---
+title: "Day 21: LOCATE(), REVERSE() & REPEAT() Functions"
+description: "Search substrings from any starting index with LOCATE(), flip strings for palindrome checks with REVERSE(), and generate repeating patterns using REPEAT()."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "locate", "reverse", "repeat", "palindrome"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 21
+---
+
+Suppose you are skimming a long order ID like `"ORD-2026-INV-99"` and want to skip past `"ORD-"` before searching for a dash, or check if a word like `"madam"` is a **palindrome**, or generate text star-ratings like `"★★★★★"`!
+
+Today's trio — **`LOCATE()`**, **`REVERSE()`**, and **`REPEAT()`** — handles all three cleanly.
+
+---
+
+## 1. Searching From Any Starting Point with `LOCATE()`
+
+```sql
+LOCATE(substring, string [, start_position])
+```
+- **Careful with parameter order!** Unlike `INSTR(string, substring)`, **`LOCATE` puts the search target first**.
+- **`start_position` is optional and defaults to `1`** (SQL strings are **1-based** — `0` means *"not found"*).
+- **Case-insensitive in MySQL** (`'N'` matches `'n'`).
+
+See what changes when we shift the start offset on our `employee` table:
+- `LOCATE('n', 'andy')` -> **`2`** (starts scanning at position 1).
+- `LOCATE('n', 'andy', 3)` -> **`0`**! Because scanning began at position **3** (`'d'`), it jumped right over the `'n'` at position 2!
+- `LOCATE('n', 'rohan', 3)` -> **`5`** (position 5 is `>= 3`, so it still finds `'n'`).
+
+---
+
+## 2. Flipping Strings & Palindrome Checks with `REVERSE()`
+
+**`REVERSE(str)`** mirrors a string letter-by-letter:
+- `REVERSE('kelly')` -> `'yllek'`
+- `REVERSE('ram')` -> `'mar'`
+
+That makes **palindrome detection** a clean one-liner:
+- **Find palindromes** (words matching themselves backwards, like `'madam'` or `'naman'`):
+  `WHERE REVERSE(LOWER(name)) = LOWER(name)`
+- **Find non-palindromes** (all 8 rows of our `employee` table!):
+  `WHERE REVERSE(first_name) != first_name`
+
+---
+
+## 3. Repeating Badges & Dividers with `REPEAT()`
+
+**`REPEAT(str, count)`** glues `count` copies of `str` end-to-end:
+- `REPEAT(first_name, 2)` -> `'kellykelly'`, `'tomtom'`, ...
+- `REPEAT('***_***', 3)` -> `'***_******_******_***'`!
+
+---
+
+## 4. Interactive Lab — Test `LOCATE()`, `REVERSE()` & `REPEAT()` Live
+
+We added `'naman'` temporarily in the palindrome preset test alongside our 8 employees so you can test both matching and non-matching palindromes!
+
+<SqlTryIt
+  title="Interactive Lab — LOCATE, REVERSE & REPEAT"
+  description="Compare start=1 vs start=3 in LOCATE, flip names with REVERSE, and inspect REPEAT patterns live."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT
+);
+INSERT INTO employee VALUES
+  (1, 'kelly'),
+  (2, 'tom'),
+  (3, 'mike'),
+  (4, 'andy'),
+  (5, 'anjel'),
+  (6, 'ram'),
+  (7, 'rohan'),
+  (8, 'john');
+  `}
+  initialSql={`SELECT\n  first_name,\n  LOCATE('n', first_name)    AS from_pos_1,\n  LOCATE('n', first_name, 3) AS from_pos_3,\n  REVERSE(first_name)        AS backwards\nFROM employee;`}
+  presets={[
+    {
+      label: "LOCATE Start 1 vs Start 3",
+      sql: "SELECT first_name,\n  LOCATE('n', first_name) AS pos_default,\n  LOCATE('n', first_name, 3) AS pos_from_3\nFROM employee;",
+      note: "Watch andy and anjel drop from 2 to 0 once scanning starts at position 3!"
+    },
+    {
+      label: "Non-Palindromes Check",
+      sql: "SELECT first_name, REVERSE(first_name) AS flipped\nFROM employee\nWHERE REVERSE(first_name) != first_name;",
+      note: "All 8 names fail the palindrome check."
+    },
+    {
+      label: "Palindrome Test ('naman' & 'level')",
+      sql: "SELECT word, REVERSE(word) AS flipped,\n  CASE WHEN REVERSE(LOWER(word)) = LOWER(word) THEN 'Palindrome' ELSE 'No' END AS check_res\nFROM (\n  SELECT 'naman' AS word\n  UNION ALL SELECT 'kelly'\n  UNION ALL SELECT 'Level'\n);",
+      note: "Case-normalized palindrome detector works on mixed-case words too!"
+    },
+    {
+      label: "REPEAT Patterns & Banners",
+      sql: "SELECT\n  REPEAT('***_***', 3) AS divider,\n  REPEAT(first_name, 2) AS doubled\nFROM employee\nLIMIT 4;",
+      note: "Repeats divider 3 times and first names twice."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Remember parameter order: `INSTR(haystack, needle)` vs `LOCATE(needle, haystack, [start])`.
+- `LOCATE` uses **1-based indexing** (`1` default); `0` means *"not found"*.
+- `REVERSE(s) = s` checks palindromes; `REPEAT(s, k)` duplicates strings `k` times.

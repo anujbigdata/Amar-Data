@@ -1,0 +1,78 @@
+{
+  "title": "Day 24: Date & Time Functions — Extracting, Comparing & Shifting Dates",
+  "description": "Work with today's timestamp (CURDATE, NOW), inspect weekdays and parts (DAYNAME, MONTH, YEAR, DAY, EXTRACT, LAST_DAY), and compute date arithmetic (DATEDIFF, DATE_ADD, DATE_SUB).",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 24,
+  "lessonSlug": "day-24-date-and-time-functions",
+  "questions": [
+    {
+      "id": "d24-q1",
+      "question": "What is the key difference between `CURDATE()` and `NOW()` in MySQL?",
+      "options": [
+        "`CURDATE()` returns only the **date** (`YYYY-MM-DD`), while `NOW()` returns both **date and time** (`YYYY-MM-DD HH:MM:SS`)",
+        "`NOW()` returns the previous month",
+        "`CURDATE()` modifies the table timestamp automatically",
+        "`NOW()` returns only hours and minutes"
+      ],
+      "correctIndex": 0,
+      "explanation": "`CURDATE()` (same as `CURRENT_DATE()`) returns today's calendar date without clock time, whereas `NOW()` includes hours, minutes, and seconds."
+    },
+    {
+      "id": "d24-q2",
+      "question": "In MySQL, what does `SELECT DATEDIFF('2020-08-15', '2020-02-14');` return?",
+      "options": [
+        "`6` months",
+        "`183` (number of **days** from `date2` to `date1`, where `date1` comes first!)",
+        "`-6`",
+        "`2020-06-01`"
+      ],
+      "correctIndex": 1,
+      "explanation": "MySQL's `DATEDIFF(date1, date2)` takes **two** dates (`end` first, `start` second) and returns `date1 - date2` in **days** (`183` days between Feb 14 and Aug 15, 2020 — note 2020 was a leap year!). *(Unlike SQL Server, MySQL's `DATEDIFF` does NOT take a `date_part` first argument.)*"
+    },
+    {
+      "id": "d24-q3",
+      "question": "What does `SELECT LAST_DAY('2022-04-21');` return?",
+      "options": [
+        "`'2022-04-20'`",
+        "`'2022-04-30'` (final calendar date of that date's month)",
+        "`'Friday'`",
+        "`30`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`LAST_DAY(date)` automatically accounts for 28, 29 (leap year), 30, or 31-day months — returning the complete last `'YYYY-MM-DD'` date of that month (`'2022-04-30'`)."
+    },
+    {
+      "id": "d24-q4",
+      "question": "How do you subtract 1 day from `'2018-12-31'` or shift `'2020-12-31'` forward by 1 day in MySQL?",
+      "options": [
+        "`DATE_ADD('2020-12-31', INTERVAL 1 DAY)` -> `'2021-01-01'`, and `DATE_SUB('2018-12-31', INTERVAL 1 DAY)` -> `'2018-12-30'`",
+        "`'2020-12-31' + '1'`",
+        "`YEAR('2020-12-31') + 1`",
+        "`LAST_DAY('2018-12-31') - 1`"
+      ],
+      "correctIndex": 0,
+      "explanation": "`DATE_ADD(date, INTERVAL value unit)` and `DATE_SUB(date, INTERVAL value unit)` handle calendar rollovers seamlessly (turning Dec 31 into Jan 1 of the next year!)."
+    },
+    {
+      "id": "d24-q5",
+      "question": "In MySQL, what does `DATE_ADD('2020-12-31 10:00:00', INTERVAL '-1 5' DAY_HOUR)` evaluate to?",
+      "options": [
+        "`'2020-12-30 15:00:00'`",
+        "`'2020-12-30 05:00:00'` (negative compound interval subtracts 1 day AND 5 hours: `Dec 31 10:00` minus `1d 5h` = `Dec 30 05:00`!)",
+        "`'2021-01-01 05:00:00'`",
+        "It triggers a syntax error because `-1` is negative"
+      ],
+      "correctIndex": 1,
+      "explanation": "When a compound interval begins with `-` (`'-1 5' DAY_HOUR`), the negative sign applies to **both** parts (`-1 day` and `-5 hours`), taking `2020-12-31 10:00:00` back to `2020-12-30 05:00:00`!"
+    }
+  ]
+}

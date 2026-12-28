@@ -1,0 +1,162 @@
+---
+title: "Day 25: Control Flow Functions — CASE, IF(), IFNULL() & NULLIF()"
+description: "Add if-then-else decision logic straight inside SQL queries using simple and searched CASE expressions, IF(), IFNULL(), and NULLIF()."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "case-when", "if", "ifnull", "nullif", "control-flow"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 25
+---
+
+Think about automatic **report card grades** on your university portal: the database only saves a raw score (`84200` salary or `dept_id = 20`), yet the website shows `"HIGH_SALARY"`, `"SALES"`, or `"No Values Entered"`!
+
+SQL's **Control Flow Functions** (`CASE`, `IF()`, `IFNULL()`, `NULLIF()`) bring clean **if-then-else decision logic** straight into your `SELECT` queries without writing Python or Java code.
+
+---
+
+## 1. Real-Life Analogy: Smart Traffic Signals & Fallbacks
+
+<ConceptCards
+  title="Your 4 SQL Decision Makers"
+  subtitle="Click each card to inspect syntax, purpose, and a relatable example."
+  cards={[
+    {
+      term: "CASE ... WHEN ... ELSE ... END",
+      badge: "Multi-Branch Decision",
+      summary: "Evaluates branches top-to-bottom and returns the first match (defaults to NULL if ELSE is omitted).",
+      example: "CASE WHEN salary > 80000 THEN 'HIGH_SALARY' ELSE 'LOW_SALARY' END"
+    },
+    {
+      term: "IF(cond, true_val, false_val)",
+      badge: "Quick Two-Way Switch",
+      summary: "MySQL shorthand for a 2-branch CASE check — handy for quick Yes/No badges.",
+      example: "IF(YEAR(hire_date) = 2021, 'NEW_EMPLOYEE', 'OLD_EMPLOYEE')"
+    },
+    {
+      term: "IFNULL(expr, alt_value)",
+      badge: "Null Shield",
+      summary: "Returns expr if present; substitutes alt_value if expr is NULL.",
+      example: "IFNULL(email, 'No Values Entered')  -- standard SQL equivalent: COALESCE()"
+    },
+    {
+      term: "NULLIF(expr1, expr2)",
+      badge: "Blank-Out Matcher",
+      summary: "Returns NULL if expr1 = expr2; otherwise keeps expr1. Great for dodging divide-by-zero!",
+      example: "NULLIF(email, 'ro@gmail.com')  -- masks Rohan's email as NULL"
+    }
+  ]}
+/>
+
+---
+
+## 2. Two Ways to Write `CASE`: Simple vs Searched
+
+### A. Simple `CASE` (Exact Value Mapping)
+Compare one column (`dept_id`) against exact numbers — great for department code decoders:
+```sql
+SELECT first_name,
+  CASE dept_id
+    WHEN 20 THEN 'SALES'
+    WHEN 30 THEN 'EXE'
+    WHEN 40 THEN 'SHIP'
+    WHEN 50 THEN 'MKT'
+    WHEN 70 THEN 'ACC'
+    ELSE 'I_T'
+  END AS DEPT
+FROM employee;
+```
+
+### B. Searched `CASE` (Full Ranges, `IN`, `>`, `IS NULL`)
+Whenever you need `<`, `>`, `IN (...)`, or multiple conditions, leave off the value after `CASE` and put full boolean tests in `WHEN`:
+```sql
+SELECT first_name,
+  CASE
+    WHEN dept_id = 20 THEN 'SALES'
+    WHEN dept_id IN (30, 40) THEN 'E/S'
+    WHEN dept_id > 40 THEN 'M/A/I'
+    ELSE 'N/A'
+  END AS DEPT
+FROM employee;
+```
+
+---
+
+## 3. Two-Way Decisions & Safe `NULL` Handling
+
+- **Salary Band with `IF()`:**
+  `SELECT first_name, IF(salary > 80000, 'HIGH_SALARY', 'LOW_SALARY') AS SAL FROM employee;`
+- **New vs Existing Employee Badge (`2021`):**
+  `SELECT first_name, IF(YEAR(hire_date) = 2021, 'NEW_EMPLOYEE', 'OLD_EMPLOYEE') AS emp FROM employee;`
+- **Clean Missing Email Text (`IFNULL()`):**
+  `SELECT IFNULL(email, 'No Values Entered') AS email FROM employee;`
+  *(Or written with `IF`: `IF(email IS NOT NULL, email, 'No Values Entered')`)*
+- **Conditionally Mask a Specific Value (`NULLIF()`):**
+  `SELECT first_name, NULLIF(email, 'ro@gmail.com') AS email FROM employee;` — Notice John's already-`NULL` email stays `NULL`, Rohan's `'ro@gmail.com'` turns into `NULL`, and everyone else stays unchanged!
+
+<Callout type="tip" title="Standard SQL Note on CASE ... END & COALESCE">
+  Inside stored procedures in MySQL, blocks end with <code>END CASE</code>, whereas inside regular <code>SELECT</code> queries every SQL engine (MySQL, PostgreSQL, SQLite, Oracle, SQL Server) expects just <strong><code>END</code></strong>! For multi-argument null fallbacks across all databases, SQL also offers <code>COALESCE(a, b, c)</code>.
+</Callout>
+
+---
+
+## 4. Interactive Control Flow Lab
+
+<SqlTryIt
+  title="Interactive Lab — CASE, IF, IFNULL & NULLIF"
+  description="Test department decoders, high/low salary tags, 2021 hire flags, and safe NULL fallbacks live."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  hire_date TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis',  'davis@gmail.com', '2021-01-22', 78000, 80),
+  (2, 'tom',   'taylor', 'tom@gmail.com',   '2020-09-22', 84200, 70),
+  (3, 'mike',  'whalen', 'mike@gmail.com',  '2021-06-30', 98200, 50),
+  (4, 'andy',  'lumb',   'andy@gmail.com',  '2021-02-27', 42200, 80),
+  (5, 'anjel', 'nair',   'anj@gmail.com',   '2019-09-26', 42200, 40),
+  (6, 'ram',   'kumar',  'ram@gmail.com',   '2018-12-26', 64200, 40),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',    '2021-02-09', 84200, 20),
+  (8, 'john',  'king',   NULL,              '2021-02-09', 124200, 20);
+  `}
+  initialSql={`SELECT\n  first_name,\n  CASE dept_id\n    WHEN 20 THEN 'SALES'\n    WHEN 30 THEN 'EXE'\n    WHEN 40 THEN 'SHIP'\n    WHEN 50 THEN 'MKT'\n    WHEN 70 THEN 'ACC'\n    ELSE 'I_T'\n  END AS DEPT\nFROM employee;`}
+  presets={[
+    {
+      label: "Searched CASE Ranges",
+      sql: "SELECT first_name,\n  CASE\n    WHEN dept_id = 20 THEN 'SALES'\n    WHEN dept_id IN (30, 40) THEN 'E/S'\n    WHEN dept_id > 40 THEN 'M/A/I'\n    ELSE 'N/A'\n  END AS DEPT\nFROM employee;",
+      note: "Groups departments dynamically using IN and > inside WHEN branches."
+    },
+    {
+      label: "IF() Salary Band & 2021 Tenure",
+      sql: "SELECT\n  first_name,\n  salary,\n  IF(salary > 80000, 'HIGH_SALARY', 'LOW_SALARY') AS SAL,\n  IF(YEAR(hire_date) = 2021, 'NEW_EMPLOYEE', 'OLD_EMPLOYEE') AS emp_status\nFROM employee;",
+      note: "Uses our built-in MySQL IF() helper alongside YEAR(hire_date)."
+    },
+    {
+      label: "IFNULL() Missing Email Fallback",
+      sql: "SELECT first_name,\n  IFNULL(email, 'No Values Entered') AS clean_email\nFROM employee;",
+      note: "Replaces John's NULL email cleanly with 'No Values Entered'."
+    },
+    {
+      label: "NULLIF() Blank-Out Specific Email",
+      sql: "SELECT first_name,\n  NULLIF(email, 'ro@gmail.com') AS masked_email\nFROM employee;",
+      note: "Turns Rohan's email into NULL while leaving everyone else intact!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Use `CASE ... WHEN ... ELSE ... END` for multi-branch logic and `IF(cond, a, b)` for fast two-way checks.
+- `IFNULL(x, fallback)` prevents awkward blank `NULL` cells from reaching dashboards.
+- `NULLIF(a, b)` converts unwanted matches cleanly into SQL `NULL` (also handy for preventing divide-by-zero via `total / NULLIF(count, 0)`!).

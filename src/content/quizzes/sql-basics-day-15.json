@@ -1,0 +1,78 @@
+{
+  "title": "Day 15: NOT LIKE, ESCAPE Keyword & HackerRank City Queries",
+  "description": "Exclude patterns with NOT LIKE, match literal % and _ characters using ESCAPE, and solve 5 classic HackerRank STATION SQL challenges.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 3,
+  "moduleTitle": "Filtering, Concatenation & Query Operators",
+  "lessonNumber": 15,
+  "lessonSlug": "day-15-not-like-escape-hackerrank",
+  "questions": [
+    {
+      "id": "d15-q1",
+      "question": "If you want to find emails containing a **literal underscore `_`** (like `jo__%%$@gmail.com`), why does `WHERE email LIKE '%_%'` fail?",
+      "options": [
+        "`LIKE` cannot inspect columns with `@` symbols",
+        "Without `ESCAPE`, SQL treats `_` as 'any 1 character', so `%_%` matches **every** non-empty email",
+        "Underscores are stripped by `WHERE`",
+        "`%_%` only checks the domain name"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because `_` is a wildcard by default, `LIKE '%_%'` just means 'at least 1 character long'. Adding `ESCAPE '#'` and writing `'%#_%'` tells SQL: treat the `_` right after `#` as a **literal underscore**!"
+    },
+    {
+      "id": "d15-q2",
+      "question": "In `WHERE email LIKE '%1%%' ESCAPE '1'`, what role does the character `'1'` play?",
+      "options": [
+        "It searches for emails ending in the digit `1`",
+        "It is the **escape prefix** signaling that the `%` right after `'1'` is a literal `%` symbol, while the outer two `%` remain wildcards",
+        "It limits the query output to 1 row",
+        "It converts `%` into an underscore"
+      ],
+      "correctIndex": 1,
+      "explanation": "Any character can follow `ESCAPE` (such as `'#'`, `'!'`, or `'1'`). Here `'1'` escapes the middle `%` (`1%` = literal `%`), while the outer `%` characters match anything before or after it."
+    },
+    {
+      "id": "d15-q3",
+      "question": "What is the exact difference between `LIKE '%#_#_%' ESCAPE '#'` and `LIKE '%#_%#_%' ESCAPE '#'`?",
+      "options": [
+        "No difference; both require at least two consecutive underscores",
+        "`%#_#_%` requires **two consecutive underscores** (`__`), whereas `%#_%#_%` matches **two underscores anywhere** in the string (together or separated)",
+        "Only the second one uses `#` as an escape character",
+        "The first searches `_`, while the second searches `%`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Notice the extra `%` wildcard between `#_` and `#_` in `'%#_%#_%'`. Without `%` in between, `'#_#_'` forces the two literal underscores to sit side-by-side (`__`)."
+    },
+    {
+      "id": "d15-q4",
+      "question": "On our 8-row `employee` table, what does `WHERE first_name LIKE '%n' AND first_name NOT LIKE 'a%'` return?",
+      "options": [
+        "`kelly`, `tom`, and `mike`",
+        "`rohan` and `john` (ends with `'n'` and does NOT start with `'a'`)",
+        "`andy` and `anjel`",
+        "Zero rows because `LIKE` and `NOT LIKE` cannot mix"
+      ],
+      "correctIndex": 1,
+      "explanation": "`%n` matches names ending in `n` (`rohan`, `john`), and `NOT LIKE 'a%'` blocks names starting with `'a'` (leaving both `rohan` and `john`)."
+    },
+    {
+      "id": "d15-q5",
+      "question": "For HackerRank's **Weather Observation Station 6** ('Query unique CITY names starting with vowels'), why is `SELECT DISTINCT CITY ...` required?",
+      "options": [
+        "Because the `STATION` table can have duplicate `CITY` names across different rows, and the problem forbids duplicates",
+        "Because `LIKE` automatically creates duplicate rows",
+        "Because `DISTINCT` enables vowel matching",
+        "Because `WHERE` fails without `DISTINCT`"
+      ],
+      "correctIndex": 0,
+      "explanation": "Adding `DISTINCT` guarantees each matching city appears only once in the output even if multiple weather stations share the same city name."
+    }
+  ]
+}

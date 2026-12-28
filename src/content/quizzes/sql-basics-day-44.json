@@ -1,0 +1,78 @@
+{
+  "title": "Day 44: SQL Hosting & Choosing the Right Production Database",
+  "description": "Test open-source vs enterprise SQL hosting trade-offs across MySQL, PostgreSQL, SQL Server, and Oracle.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 8,
+  "moduleTitle": "Database Administration, Constraints, Indexing & Security",
+  "lessonNumber": 44,
+  "lessonSlug": "day-44-sql-hosting-choosing-database",
+  "questions": [
+    {
+      "id": "d44-q1",
+      "question": "Which two popular production SQL databases are **open-source** with low or zero licensing cost compared to Oracle and enterprise MS SQL Server?",
+      "options": [
+        "Oracle and SQL Server",
+        "**MySQL** and **PostgreSQL**",
+        "MS Access and Oracle",
+        "SQL Server and MS Access"
+      ],
+      "correctIndex": 1,
+      "explanation": "Both **MySQL** and **PostgreSQL** are widely hosted open-source databases that offer huge cost advantages for startups and web apps compared to paid enterprise licenses."
+    },
+    {
+      "id": "d44-q2",
+      "question": "Why might a team choose managed **Cloud SQL Hosting** (such as Amazon RDS, Google Cloud SQL, or Azure SQL) instead of installing a database manually on a laptop/VPS?",
+      "options": [
+        "Cloud hosts eliminate the need for `SELECT` statements",
+        "Managed providers automate backups, security updates, failover reliability, and storage scaling",
+        "Cloud hosting disables Primary Keys automatically",
+        "It converts SQL queries into HTML files"
+      ],
+      "correctIndex": 1,
+      "explanation": "Managed cloud database hosting handles routine administrative tasks like automated backups, OS patches, and high-availability failover so developers focus on data & apps."
+    },
+    {
+      "id": "d44-q3",
+      "question": "Which database integrates most natively with `.NET`, Active Directory, and Microsoft Power BI in Windows corporate environments?",
+      "options": [
+        "SQLite",
+        "**Microsoft SQL Server**",
+        "MS Access only",
+        "DB2"
+      ],
+      "correctIndex": 1,
+      "explanation": "Microsoft SQL Server provides tight integration across Azure, C#/.NET tools, Windows security, and Power BI reporting."
+    },
+    {
+      "id": "d44-q4",
+      "question": "Which SQL engine is especially praised for strict SQL standards compliance, extensibility, and modern data/analytics features while remaining completely free and open-source?",
+      "options": [
+        "Oracle Enterprise",
+        "**PostgreSQL**",
+        "MS Access",
+        "Classic Visual FoxPro"
+      ],
+      "correctIndex": 1,
+      "explanation": "**PostgreSQL** is renowned for standards compliance, strong data integrity, Window functions, JSONB support, and rich extensions with free licensing."
+    },
+    {
+      "id": "d44-q5",
+      "question": "What is the main trade-off associated with **Oracle Database** for a tiny personal student website?",
+      "options": [
+        "Oracle cannot handle high traffic",
+        "While Oracle delivers strong scalability and security for large enterprises, it comes with **expensive licensing** and heavier setup than MySQL or PostgreSQL",
+        "Oracle doesn't support `JOIN` or `WHERE`",
+        "Oracle works exclusively offline"
+      ],
+      "correctIndex": 1,
+      "explanation": "Oracle excels in large high-traffic banking and enterprise workloads, whereas lightweight apps and startups generally pick MySQL or PostgreSQL to avoid costly enterprise licensing."
+    }
+  ]
+}

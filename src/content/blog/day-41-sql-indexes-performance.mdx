@@ -1,0 +1,110 @@
+---
+title: "Day 41: Speeding Up Searches with SQL Indexes (CREATE INDEX & DROP INDEX)"
+description: "Accelerate slow WHERE queries using non-unique and composite indexes, understand the write-speed trade-off, inspect query plans live, and learn DROP INDEX syntax across databases."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "indexes", "create-index", "drop-index", "performance"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 8
+moduleTitle: "Database Administration, Constraints, Indexing & Security"
+lessonNumber: 41
+---
+
+Imagine holding a 1,200-page **Database Systems textbook** with zero index at the back. If a teacher says *"Find every mention of 'Foreign Key'"*, you would have to flip page 1, page 2, page 3... all the way to page 1,200! That slow brute-force scan in SQL is a **Full Table Scan**.
+
+Add an alphabetical **Index** at the back of the book, and you jump straight to pages `142`, `218`, and `405` in milliseconds!
+
+---
+
+## 1. Creating Non-Unique, Unique & Composite Indexes
+
+Users cannot directly *"see"* an index on screen — the database engine quietly maintains it behind the scenes to turbo-charge `SELECT`, `WHERE`, and `JOIN` searches:
+
+1. **Non-Unique Index** *(duplicates allowed — e.g. last names `'Sharma'`, `'Patel'`)*:
+   ```sql
+   CREATE INDEX idx_lastname ON customers (last_name);
+   ```
+2. **Composite (Multi-Column) Index** *(speeds up filters checking `last_name` + `first_name` together)*:
+   ```sql
+   CREATE INDEX idx_lname_fname ON customers (last_name, first_name);
+   ```
+3. **Unique Index** *(guarantees no two rows can share the indexed value — like `pan_number` or `email`)*:
+   ```sql
+   CREATE UNIQUE INDEX idx_unique_email ON customers (email);
+   ```
+
+---
+
+## 2. The Catch: Don't Index Every Column!
+
+<Callout type="warning" title="Read Speed vs Write Speed Trade-Off">
+  Why not index all 15 columns of an orders table? Because every time your app executes an <code>INSERT</code>, <code>UPDATE</code>, or <code>DELETE</code>, the database must update the table <strong>AND re-balance every index</strong> on that table! Only create indexes on columns you search, sort, or join frequently.
+</Callout>
+
+### Dropping Indexes Across Databases (`DROP INDEX` Differs!)
+
+| Database Engine | Exact Drop Command |
+| --- | --- |
+| **MySQL** | `ALTER TABLE table_name DROP INDEX index_name;` |
+| **SQL Server** | `DROP INDEX table_name.index_name;` |
+| **MS Access** | `DROP INDEX index_name ON table_name;` |
+| **PostgreSQL / SQLite / Oracle / DB2** | `DROP INDEX index_name;` |
+
+---
+
+## 3. Watch `EXPLAIN QUERY PLAN` Switch From `SCAN` to `SEARCH` Live!
+
+SQLite's `EXPLAIN QUERY PLAN` lets you peek *under the hood*! Watch how creating `idx_city` transforms a slow `SCAN customers` into an instant `SEARCH customers USING INDEX idx_city`!
+
+<SqlTryIt
+  title="Interactive Lab — CREATE INDEX & Query Plan Visualizer"
+  description="Compare EXPLAIN QUERY PLAN before and after creating an index, and test UNIQUE index enforcement live."
+  setupSql={`
+CREATE TABLE customers (
+  id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  city TEXT,
+  email TEXT
+);
+INSERT INTO customers VALUES
+  (1, 'Rohan',  'Sharma', 'Mumbai',    'rohan@example.in'),
+  (2, 'Priya',  'Nair',   'Kochi',     'priya@example.in'),
+  (3, 'Aarav',  'Patel',  'Ahmedabad', 'aarav@example.in'),
+  (4, 'Sneha',  'Sharma', 'Bengaluru', 'sneha@example.in'),
+  (5, 'Vikram', 'Rao',    'Mumbai',    'vikram@example.in');
+  `}
+  initialSql={`-- Without an index on city, SQLite must SCAN the full table:\nEXPLAIN QUERY PLAN\nSELECT * FROM customers WHERE city = 'Mumbai';`}
+  presets={[
+    {
+      label: "Before Index: Full Table SCAN",
+      sql: "EXPLAIN QUERY PLAN\nSELECT * FROM customers WHERE city = 'Mumbai';",
+      note: "Reads 'SCAN customers' — checks every single row one by one."
+    },
+    {
+      label: "After CREATE INDEX: Instant SEARCH",
+      sql: "CREATE INDEX idx_city ON customers (city);\n\nEXPLAIN QUERY PLAN\nSELECT * FROM customers WHERE city = 'Mumbai';",
+      note: "Now reports 'SEARCH customers USING INDEX idx_city (city=?)'!"
+    },
+    {
+      label: "Composite Index (last_name, first_name)",
+      sql: "CREATE INDEX idx_lname_fname ON customers (last_name, first_name);\n\nEXPLAIN QUERY PLAN\nSELECT * FROM customers WHERE last_name = 'Sharma' AND first_name = 'Sneha';",
+      note: "Composite index locates multi-column filter pairs in a single lookup."
+    },
+    {
+      label: "UNIQUE INDEX Constraint Test",
+      sql: "CREATE UNIQUE INDEX idx_email ON customers (email);\nINSERT INTO customers VALUES (6, 'Clone', 'User', 'Pune', 'rohan@example.in');",
+      note: "UNIQUE INDEX blocks duplicate email insertion just like a UNIQUE constraint!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Indexes speed up `SELECT`, `WHERE`, `ORDER BY`, and `JOIN` queries dramatically, though they slightly slow down `INSERT`/`UPDATE`/`DELETE` writes.
+- Use `CREATE UNIQUE INDEX` to enforce uniqueness alongside fast lookup.
+- Always check your engine's exact **`DROP INDEX`** syntax (`ALTER TABLE ... DROP INDEX` in MySQL vs `DROP INDEX tbl.idx` in SQL Server).

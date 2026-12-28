@@ -1,0 +1,78 @@
+{
+  "title": "Day 40: CHECK & DEFAULT Rules, Cross-DB Identity & Date Pitfalls",
+  "description": "Test multi-column CHECK constraints, ALTER DEFAULT across dialects, IDENTITY/SEQUENCE, and datetime matching bugs.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 8,
+  "moduleTitle": "Database Administration, Constraints, Indexing & Security",
+  "lessonNumber": 40,
+  "lessonSlug": "day-40-constraints-identity-and-date-pitfalls",
+  "questions": [
+    {
+      "id": "d40-q1",
+      "question": "If you name a multi-column constraint `CONSTRAINT chk_PersonAge CHECK (Age >= 18 AND City = 'Mumbai')`, which command drops it in **MySQL** vs **SQL Server / Oracle**?",
+      "options": [
+        "Both use `DROP CONSTRAINT chk_PersonAge;`",
+        "MySQL uses `ALTER TABLE ... DROP CHECK chk_PersonAge;`, while SQL Server/Oracle use `ALTER TABLE ... DROP CONSTRAINT chk_PersonAge;`",
+        "Both use `DELETE CONSTRAINT chk_PersonAge;`",
+        "Named CHECK constraints cannot be dropped once created"
+      ],
+      "correctIndex": 1,
+      "explanation": "Watch this classic dialect distinction: MySQL requires **`DROP CHECK`**, whereas SQL Server, Oracle, and MS Access use **`DROP CONSTRAINT`**."
+    },
+    {
+      "id": "d40-q2",
+      "question": "How does SQL Server's `Personid int IDENTITY(10, 5) PRIMARY KEY` generate auto-increment IDs for the first three inserted rows?",
+      "options": [
+        "`1, 2, 3`",
+        "`5, 10, 15`",
+        "`10, 15, 20` (starts at seed `10` and increments by `5` each time)",
+        "`10, 11, 12`"
+      ],
+      "correctIndex": 2,
+      "explanation": "In `IDENTITY(seed, increment)`, the first parameter sets the **starting number** (`10`) and the second sets the **step size** (`5`)."
+    },
+    {
+      "id": "d40-q3",
+      "question": "Why does `SELECT * FROM orders WHERE order_date = '2025-11-11';` return **0 rows** if `order_date` stores `'2025-11-11 13:23:44'`?",
+      "options": [
+        "Single quotes make `'2025-11-11'` case-sensitive",
+        "`'2025-11-11'` compares against `2025-11-11 00:00:00`, which does not match timestamps carrying afternoon hours/minutes like `13:23:44`",
+        "SQL forbids `=` on November dates",
+        "`DATETIME` columns can only be searched with `LIKE`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Whenever a date column carries time values, exact equality (`= 'YYYY-MM-DD'`) checks midnight `00:00:00` and misses daytime timestamps. Wrap with `DATE(order_date) = '2025-11-11'` or filter a range!"
+    },
+    {
+      "id": "d40-q4",
+      "question": "How do **Oracle** databases traditionally assign auto-incrementing IDs during `INSERT` (using `CREATE SEQUENCE`)?",
+      "options": [
+        "By omitting the column with `AUTO_INCREMENT`",
+        "By creating a `SEQUENCE` object (`seq_person`) and inserting **`seq_person.nextval`** as the ID value",
+        "Using `IDENTITY(1,1)`",
+        "Using `DEFAULT RANDOM()`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Oracle relies on `CREATE SEQUENCE ... START WITH 1 INCREMENT BY 1` and pulls each fresh number via `.nextval` inside `INSERT` (or `GENERATED ALWAYS AS IDENTITY` in newer Oracle 12c+)."
+    },
+    {
+      "id": "d40-q5",
+      "question": "What happens if an `Orders` table defines `OrderDate date DEFAULT CURRENT_DATE()` in MySQL and an `INSERT` leaves out `OrderDate`?",
+      "options": [
+        "`OrderDate` stays `NULL`",
+        "MySQL rejects the `INSERT` until a user types a date",
+        "MySQL automatically inserts **today's system date** into `OrderDate`",
+        "MySQL inserts `'1970-01-01'`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`DEFAULT` constraints can call system functions like `CURRENT_DATE()` (MySQL) or `GETDATE()` (SQL Server) to timestamp records automatically when no date is supplied."
+    }
+  ]
+}

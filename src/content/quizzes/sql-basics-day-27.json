@@ -1,0 +1,78 @@
+{
+  "title": "Day 27: Aggregate Functions — COUNT(), SUM(), AVG(), MIN() & MAX()",
+  "description": "Collapse multiple employee rows into single meaningful summaries—company payroll totals, headcount, distinct sums, averages, and extremes—without manual loops.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 27,
+  "lessonSlug": "day-27-aggregate-functions-count-sum-avg-min-max",
+  "questions": [
+    {
+      "id": "d27-q1",
+      "question": "How do Aggregate Functions differ from String/Numeric functions like `UPPER()` or `ROUND()`?",
+      "options": [
+        "`UPPER()` runs once per row returning 8 results; aggregate functions take a whole set of rows together and collapse them into **one summary value**",
+        "Aggregate functions only work on strings",
+        "Aggregate functions modify stored rows permanently",
+        "Aggregate functions can only be used inside `WHERE`"
+      ],
+      "correctIndex": 0,
+      "explanation": "String, Numeric, and Date functions are **scalar** (1 row in -> 1 value out). Aggregate functions (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`) combine **multiple rows** into a single metric."
+    },
+    {
+      "id": "d27-q2",
+      "question": "In our 8-row `employee` table (`78000, 84200, 98200, 42200, 42200, 64200, 84200, 124200`), why is `SUM(DISTINCT salary)` equal to `491000` instead of `617400`?",
+      "options": [
+        "`DISTINCT` multiplies salaries before adding",
+        "`DISTINCT` removes duplicate salary amounts (`42200` and `84200` counted only once each) before computing the sum (`617400 - 42200 - 84200 = 491000`)",
+        "`SUM(DISTINCT ...)` skips the highest salary",
+        "`SUM(DISTINCT ...)` skips dept 20"
+      ],
+      "correctIndex": 1,
+      "explanation": "Andy and Anjel share `42200`, and Tom and Rohan share `84200`. `SUM(DISTINCT salary)` adds each unique salary once (`78000 + 84200 + 98200 + 42200 + 64200 + 124200 = 491000`)."
+    },
+    {
+      "id": "d27-q3",
+      "question": "What is the key difference between `COUNT(*)` and `COUNT(email)` when John's `email` cell is `NULL`?",
+      "options": [
+        "No difference; both return `8`",
+        "`COUNT(*)` counts **every row** (`8`), while `COUNT(email)` ignores rows where `email` is `NULL` (`7`)",
+        "`COUNT(email)` throws an error on `NULL`",
+        "`COUNT(*)` skips even-numbered rows"
+      ],
+      "correctIndex": 1,
+      "explanation": "All standard SQL aggregates (`COUNT(col)`, `SUM(col)`, `AVG(col)`, `MIN(col)`, `MAX(col)`) **skip `NULL` values** inside that column. Only `COUNT(*)` counts total rows regardless of `NULL`s."
+    },
+    {
+      "id": "d27-q4",
+      "question": "What does `SELECT MAX(salary + emp_id) FROM employee;` evaluate to?",
+      "options": [
+        "Throws an error because expressions can't go inside `MAX()`",
+        "`124208` (`john`'s `124200 + 8` computed row-by-row first, then taking the maximum)",
+        "`124200` ignoring `emp_id`",
+        "`8` (the highest `emp_id`)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Aggregate functions evaluate their inner expression on each row first (`124200 + 8 = 124208`), then pick the single highest total across all rows."
+    },
+    {
+      "id": "d27-q5",
+      "question": "If a HR manager only wants the highest salary inside Sales (`dept_id = 20`), which query combines filtering and aggregation properly?",
+      "options": [
+        "`SELECT MAX(salary) FROM employee WHERE dept_id = 20;`",
+        "`SELECT salary FROM employee WHERE MAX(dept_id) = 20;`",
+        "`SELECT DISTINCT(salary) WHERE dept_id = 20;`",
+        "`SELECT COUNT(*) WHERE MAX(salary);`"
+      ],
+      "correctIndex": 0,
+      "explanation": "`WHERE` filters rows first (`dept_id = 20` keeps Rohan and John), and `MAX(salary)` then returns `124200` over just that filtered subset!"
+    }
+  ]
+}

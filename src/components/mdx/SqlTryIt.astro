@@ -1,0 +1,14 @@
+---
+import InteractiveSqlTryIt from './InteractiveSqlTryIt';
+import type { SqlPreset } from './InteractiveSqlTryIt';
+
+interface Props {
+  title: string;
+  description?: string;
+  setupSql: string;
+  initialSql: string;
+  presets?: SqlPreset[];
+}
+---
+
+<InteractiveSqlTryIt client:load {...Astro.props} />

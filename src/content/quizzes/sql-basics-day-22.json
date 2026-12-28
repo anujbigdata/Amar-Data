@@ -1,0 +1,78 @@
+{
+  "title": "Day 22: LEFT(), RIGHT(), LPAD(), RPAD() & SOUNDEX() (+ HackerRank)",
+  "description": "Grab prefixes and suffixes cleanly with LEFT/RIGHT, pad receipts and fixed-width IDs with LPAD/RPAD, match homophones via SOUNDEX(), and solve HackerRank Station 7 & 12.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 22,
+  "lessonSlug": "day-22-left-right-lpad-rpad-soundex",
+  "questions": [
+    {
+      "id": "d22-q1",
+      "question": "Why is `WHERE LOWER(RIGHT(first_name, 1)) IN ('a','e','i','o','u')` cleaner to read than `SUBSTRING(first_name, -1)`?",
+      "options": [
+        "`RIGHT(str, 1)` reads directly as 'last 1 character from the right side', without worrying about negative index syntax across dialects",
+        "`SUBSTRING` only extracts from the left",
+        "`RIGHT` sorts the result automatically",
+        "`RIGHT` checks vowels case-sensitively only"
+      ],
+      "correctIndex": 0,
+      "explanation": "`LEFT(str, n)` grabs the first `n` characters, and `RIGHT(str, n)` grabs the last `n` characters — making code self-documenting."
+    },
+    {
+      "id": "d22-q2",
+      "question": "Look closely at `SELECT LPAD('MYSQL', 4, '*');`. Since `'MYSQL'` already has **5** characters (more than `4`), what does `LPAD` return?",
+      "options": [
+        "`'****MYSQL'`",
+        "`'MYSQL'` untouched",
+        "`'MYSQ'` (it **truncates** overflowing characters down to total length `4`)",
+        "An overflow error"
+      ],
+      "correctIndex": 2,
+      "explanation": "The 2nd argument of `LPAD`/`RPAD` is the **exact final length** (`len`). If the original string is *equal* (`5`) -> no padding; if *longer* (`5 > 4`) -> it trims characters on the right down to `4` (`'MYSQ'`)!"
+    },
+    {
+      "id": "d22-q3",
+      "question": "How do you wrap `'MYSQL IS EASY'` symmetrically to become `'***MYSQL IS EASY***'`?",
+      "options": [
+        "`RPAD(LPAD('MYSQL IS EASY', 16, '*'), 19, '*')`",
+        "`LPAD('MYSQL IS EASY', 3, '*') || RPAD('MYSQL IS EASY', 3, '*')`",
+        "`REPEAT('*', 'MYSQL IS EASY')`",
+        "`SUBSTRING('MYSQL IS EASY', 16, 19)`"
+      ],
+      "correctIndex": 0,
+      "explanation": "`'MYSQL IS EASY'` has length 13. First `LPAD(..., 16, '*')` adds 3 stars on the left (reaching 16). Then `RPAD(..., 19, '*')` adds 3 stars on the right (reaching 19) -> `'***MYSQL IS EASY***'`!"
+    },
+    {
+      "id": "d22-q4",
+      "question": "Why do `SOUNDEX('KELLIE')` and `SOUNDEX('kelly')` return the identical code `'K400'`?",
+      "options": [
+        "Because they both have length 5",
+        "Because `SOUNDEX()` converts words into a 4-character phonetic pronunciation code, letting SQL match **homophones** despite spelling differences",
+        "Because both start and end with vowels",
+        "Because `SOUNDEX()` reverses strings internally"
+      ],
+      "correctIndex": 1,
+      "explanation": "`SOUNDEX()` indexes English pronunciation sounds (e.g., `'DAMN'` & `'DAM'` -> `'D500'`, `'KELLIE'` & `'kelly'` -> `'K400'`) so fuzzy name search finds misspellings that sound alike."
+    },
+    {
+      "id": "d22-q5",
+      "question": "Which query solves HackerRank's **Weather Observation Station 12** ('Cities NOT starting with vowels AND NOT ending with vowels') using `LEFT` & `RIGHT`?",
+      "options": [
+        "`WHERE LEFT(CITY, 1) IN ('A','E','I','O','U') OR RIGHT(CITY, 1) IN ('a','e','i','o','u')`",
+        "`WHERE LOWER(LEFT(CITY, 1)) NOT IN ('a','e','i','o','u') AND LOWER(RIGHT(CITY, 1)) NOT IN ('a','e','i','o','u')`",
+        "`WHERE LPAD(CITY, 1, 'A') != CITY`",
+        "`WHERE SOUNDEX(CITY) = 'A000'`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Checking `NOT IN ('a','e','i','o','u')` on **both** `LOWER(LEFT(CITY, 1))` **AND** `LOWER(RIGHT(CITY, 1))` guarantees neither the first nor last letter is a vowel!"
+    }
+  ]
+}

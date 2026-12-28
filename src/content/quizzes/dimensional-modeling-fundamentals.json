@@ -1,0 +1,65 @@
+{
+  "title": "[Placeholder] Data Warehousing & Dimensional Modeling",
+  "description": "Check your grasp of Star Schemas, table grain, Slowly Changing Dimensions, and warehouse modeling best practices.",
+  "category": "Data Modeling",
+  "difficulty": "medium",
+  "roles": ["analytics-engineer", "data-engineer", "data-analyst"],
+  "isPlaceholder": true,
+  "questions": [
+    {
+      "id": "dm1",
+      "question": "What should be defined FIRST when designing a new Kimball fact table?",
+      "options": [
+        "The dashboard color palette",
+        "The grain (what a single row represents)",
+        "The compression codec",
+        "The partitioning column"
+      ],
+      "correctIndex": 1,
+      "explanation": "Declaring the exact grain (e.g., one row per order line item) prevents accidental double-counting and anchors all foreign keys and additive measures."
+    },
+    {
+      "id": "dm2",
+      "question": "Which Slowly Changing Dimension (SCD) strategy preserves full historical attribute changes with effective_from and effective_to timestamps?",
+      "options": ["SCD Type 0", "SCD Type 1", "SCD Type 2", "SCD Type 3"],
+      "correctIndex": 2,
+      "explanation": "SCD Type 2 inserts a new versioned row whenever tracked dimension attributes change, preserving historical state for accurate point-in-time joins."
+    },
+    {
+      "id": "dm3",
+      "question": "Why do Analytics Engineers often prefer a Star Schema over a deeply normalized Snowflake Schema for BI consumption?",
+      "options": [
+        "Star schemas require zero disk storage",
+        "Fewer joins simplify analyst SQL and improve query predictability in columnar warehouses",
+        "Star schemas forbid foreign keys",
+        "Snowflake schemas cannot store dates"
+      ],
+      "correctIndex": 1,
+      "explanation": "In a Star Schema, denormalized dimension tables sit one join away from fact tables, keeping BI queries clean, intuitive, and fast on columnar engines."
+    },
+    {
+      "id": "dm4",
+      "question": "Which type of measure CANNOT be safely summed across all dimensions (for instance, account balance over time)?",
+      "options": [
+        "Additive fact",
+        "Semi-additive fact",
+        "Degenerate dimension",
+        "Surrogate key"
+      ],
+      "correctIndex": 1,
+      "explanation": "Semi-additive facts such as daily inventory levels or bank balances can be summed across entities/stores, but not across time periods."
+    },
+    {
+      "id": "dm5",
+      "question": "What is a surrogate key in a dimension table?",
+      "options": [
+        "A natural business identifier exposed to end users",
+        "A warehouse-generated unique key decoupling dimensional versions from source-system IDs",
+        "A composite primary key made of timestamps",
+        "An encrypted password column"
+      ],
+      "correctIndex": 1,
+      "explanation": "Surrogate keys remain stable even when source systems merge or reuse natural IDs, and allow multiple SCD Type 2 versions of the same natural entity."
+    }
+  ]
+}

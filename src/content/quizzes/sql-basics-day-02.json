@@ -1,0 +1,78 @@
+{
+  "title": "Day 2: Entities, Tables, Rows, Columns & Types of Attributes",
+  "description": "Learn what entities are (tangible vs intangible), how rows, columns, and cells form a table, and the 11 types of attributes in database design.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 1,
+  "moduleTitle": "Database & ER Modeling Foundations",
+  "lessonNumber": 2,
+  "lessonSlug": "day-02-entities-tables-attributes",
+  "questions": [
+    {
+      "id": "d2-q1",
+      "question": "Which of the following is an example of an intangible entity?",
+      "options": [
+        "A student sitting in a classroom",
+        "A medicine tablet in a hospital",
+        "A bank account or a college course",
+        "A doctor treating patients"
+      ],
+      "correctIndex": 2,
+      "explanation": "Tangible entities exist physically and can be seen or touched (student, doctor, medicine tablet). Intangible entities have no physical form and exist only as records or concepts—such as a bank account, course, department, or transaction."
+    },
+    {
+      "id": "d2-q2",
+      "question": "In database terminology, what is another common name for a single row in a table?",
+      "options": [
+        "Attribute",
+        "Record or tuple",
+        "Schema",
+        "Constraint"
+      ],
+      "correctIndex": 1,
+      "explanation": "A row runs horizontally from left to right and holds all details for one entity instance; it is also called a record or a tuple. A column runs vertically and is called an attribute."
+    },
+    {
+      "id": "d2-q3",
+      "question": "If a database stores a student's Date of Birth (DOB) and calculates Age from it whenever needed, what kind of attribute is Age?",
+      "options": [
+        "Stored attribute",
+        "Key attribute",
+        "Derived attribute",
+        "Multivalued attribute"
+      ],
+      "correctIndex": 2,
+      "explanation": "A derived attribute can be calculated from other stored attributes (such as deriving Age from Date of Birth, or Course Duration from Start Date and End Date), so it usually does not need to be saved separately."
+    },
+    {
+      "id": "d2-q4",
+      "question": "A user saves two delivery addresses (Home and Office), and each address contains House Number, Street, City, and PIN code. What type of attribute is this?",
+      "options": [
+        "Simple / atomic attribute",
+        "Complex attribute",
+        "Single-valued attribute",
+        "Optional non-key attribute"
+      ],
+      "correctIndex": 1,
+      "explanation": "A complex attribute combines multivalued and composite attributes nested together: having multiple addresses makes it multivalued, while each address breaking down into house number, street, city, and PIN makes it composite."
+    },
+    {
+      "id": "d2-q5",
+      "question": "How does a relational database represent a missing value in an optional attribute like Middle Name?",
+      "options": [
+        "0",
+        "EMPTY",
+        "NULL",
+        "NONE"
+      ],
+      "correctIndex": 2,
+      "explanation": "Optional attributes may hold a value or be left blank (for example, when someone has no middle name). In SQL databases, an absent/unknown value in a cell is represented as NULL."
+    }
+  ]
+}

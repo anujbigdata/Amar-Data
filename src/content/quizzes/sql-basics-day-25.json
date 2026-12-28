@@ -1,0 +1,78 @@
+{
+  "title": "Day 25: Control Flow Functions — CASE, IF(), IFNULL() & NULLIF()",
+  "description": "Add if-then-else decision logic straight inside SQL queries using simple and searched CASE expressions, IF(), IFNULL(), and NULLIF().",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 25,
+  "lessonSlug": "day-25-control-flow-case-if-ifnull-nullif",
+  "questions": [
+    {
+      "id": "d25-q1",
+      "question": "What is the key difference between `CASE dept_id WHEN 20 THEN 'SALES' ... END` and `CASE WHEN dept_id IN (30, 40) THEN 'E/S' WHEN dept_id > 40 THEN 'M/A/I' END`?",
+      "options": [
+        "Only searched `CASE` can evaluate range comparisons like `>`, `<`, and `IN (...)`; simple `CASE dept_id` only checks exact equality matches",
+        "Simple `CASE` permanently edits rows in the table",
+        "Searched `CASE` does not support an `ELSE` branch",
+        "Simple `CASE` runs faster than `WHERE`"
+      ],
+      "correctIndex": 0,
+      "explanation": "**Simple CASE** (`CASE col WHEN val`) only tests exact equality (`=`). **Searched CASE** (`CASE WHEN expression`) accepts full boolean conditions like `>`, `<`, `IN (...)`, or `IS NOT NULL`."
+    },
+    {
+      "id": "d25-q2",
+      "question": "On a row with `salary = 78000`, what does `IF(salary > 80000, 'HIGH_SALARY', 'LOW_SALARY')` return?",
+      "options": [
+        "`'HIGH_SALARY'`",
+        "`'LOW_SALARY'`",
+        "`NULL`",
+        "`78000`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`IF(condition, value_if_true, value_if_false)` tests `78000 > 80000` (False), so it returns the 3rd argument: `'LOW_SALARY'`."
+    },
+    {
+      "id": "d25-q3",
+      "question": "If `john`'s `email` column is `NULL`, what does `SELECT IFNULL(email, 'No Values Entered') FROM employee;` display for `john`?",
+      "options": [
+        "`NULL`",
+        "`'No Values Entered'`",
+        "Empty string `''`",
+        "`'email'`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`IFNULL(expr, fallback)` returns `expr` whenever it is non-null, and substitutes `fallback` (`'No Values Entered'`) specifically when `expr` is `NULL`."
+    },
+    {
+      "id": "d25-q4",
+      "question": "When `email` equals `'ro@gmail.com'`, what does `NULLIF(email, 'ro@gmail.com')` return (and what about `'davis@gmail.com'`)?",
+      "options": [
+        "Both become `NULL`",
+        "`'ro@gmail.com'` turns into **`NULL`**, while `'davis@gmail.com'` is preserved unchanged",
+        "`'ro@gmail.com'` stays intact, while all other rows become `NULL`",
+        "`NULLIF` deletes the row from the table"
+      ],
+      "correctIndex": 1,
+      "explanation": "`NULLIF(expr1, expr2)` compares its two arguments: if they are equal, it returns **`NULL`**; otherwise it returns `expr1` untouched — great for turning sentinel/placeholder values into real SQL `NULL`s!"
+    },
+    {
+      "id": "d25-q5",
+      "question": "In a multi-branch `CASE WHEN ... THEN ... ELSE ... END`, what happens if you omit `ELSE` and none of the `WHEN` branches match?",
+      "options": [
+        "SQL raises a runtime crash",
+        "It returns the previous row's value",
+        "It evaluates to **`NULL`** by default",
+        "It chooses the first `WHEN` branch automatically"
+      ],
+      "correctIndex": 2,
+      "explanation": "`ELSE` is optional in `CASE ... END`. Whenever no `WHEN` condition is true and no `ELSE` fallback is provided, `CASE` returns `NULL`."
+    }
+  ]
+}

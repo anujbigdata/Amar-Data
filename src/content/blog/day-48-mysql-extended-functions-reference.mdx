@@ -1,0 +1,109 @@
+---
+title: "Day 48: MySQL Extended Functions — CONCAT_WS, FIND_IN_SET, SUBSTRING_INDEX, DATE_FORMAT & More"
+description: "Complete your MySQL Functions reference beyond Days 18-26: CONCAT_WS, FIELD, FIND_IN_SET, SUBSTRING_INDEX, CHAR_LENGTH vs LENGTH, GREATEST/LEAST, DIV, DATE_FORMAT, STR_TO_DATE, LAST_DAY, BIN & CONV."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "mysql-functions", "concat-ws", "substring-index", "date-format", "sql-references"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "9 min read"
+course: "sql-basics"
+moduleNumber: 9
+moduleTitle: "SQL Syntax Polish & Complete Dialect References"
+lessonNumber: 48
+---
+
+In **Days 18–26**, you learned everyday MySQL workhorses like `UPPER()`, `TRIM()`, `INSTR()`, `ROUND()`, and `DATE_ADD()`. Look inside W3Schools' **MySQL Functions Reference**, however, and you will spot **two dozen extra MySQL functions** that rescue messy CSV imports, Indian invoice dates, email splits, and multi-column comparisons in a single line!
+
+Let's master every missing MySQL reference function cleanly.
+
+---
+
+## 1. MySQL String Functions (CSV Lists, Separators & Unicode Length)
+
+Suppose you are cleaning Swiggy partner emails (`"ravi.sharma@swiggy.in"`), Indian phone numbers (`+91`, `98`, `7654`, `3210`), and comma-separated food tags (`"veg,paneer,spicy"`):
+
+| Function | Exact Syntax & Example | What It Returns |
+| --- | --- | --- |
+| **`CONCAT_WS()`** | `CONCAT_WS('-', '+91', '98765', '43210')` | `'+91-98765-43210'` *(With Separator! Bonus: skips `NULL` safely instead of turning the whole string `NULL`!)* |
+| **`SUBSTRING_INDEX()`** | `SUBSTRING_INDEX('ravi@swiggy.in', '@', 1)` | `'ravi'` *(Everything before the 1st `@`; pass `-1` to grab domain `'swiggy.in'`!)* |
+| **`FIND_IN_SET()`** | `FIND_IN_SET('paneer', 'veg,paneer,spicy')` | `2` *(Finds position inside a comma-separated string; `0` if absent!)* |
+| **`FIELD()`** | `FIELD('Q', 'S', 'Q', 'L')` | `2` *(Case-insensitive index of `'Q'` across arguments; huge for custom `ORDER BY FIELD(priority,'High','Med','Low')` sorting!)* |
+| **`CHAR_LENGTH()` vs `LENGTH()`** | `CHAR_LENGTH('नमस्ते')` vs `LENGTH('नमस्ते')` | `CHAR_LENGTH` = **`6` characters**; `LENGTH` = **`18` bytes** (UTF-8 multi-byte!) |
+| **`INSERT()`** *(string func!)* | `INSERT('W3Schools.com', 1, 9, 'AmarData')` | `'AmarData.com'` *(Deletes `len` chars from `pos` and inserts new text!)* |
+| **`STRCMP()`** | `STRCMP('Apple', 'Banana')` | `-1` (`0` if equal, `-1` if 1st `<` 2nd, `1` if 1st `>` 2nd) |
+| **`ASCII()` / `SPACE()` / `POSITION()`** | `ASCII('A')` / `SPACE(3)` / `POSITION('a' IN 'Data')` | `65` / `'   '` / `2` |
+| **`FORMAT(num, dec)`** | `FORMAT(1250000.678, 2)` | `'1,250,000.68'` *(Comma-formatted display string rounded to `dec` places)* |
+
+---
+
+## 2. MySQL Numeric Functions (`GREATEST`, `LEAST`, `DIV` & Logs)
+
+Need the **highest score across 3 subjects on a single student's row** (`Maths`, `Physics`, `CS`) without doing `GROUP BY` across rows?
+
+- **`GREATEST(a, b, c)` / `LEAST(a, b, c)`:** Compares values **horizontally across columns** on the same row! Example: comparing delivery fees across `GREATEST(zomato_fee, swiggy_fee, ondc_fee)`. *(Important: unlike `MAX()`, any `NULL` argument makes `GREATEST()` return `NULL` unless wrapped in `COALESCE()`!)*
+- **`DIV` (Integer Division):** `17 DIV 5` returns `3` cleanly (truncating fractional quotient), whereas `17 / 5` returns `3.4000`.
+- **`ABS()`, `SIGN()`, `LN()`, `LOG2()`, `LOG10()`, `PI()`, `POW()`, `RAND()`:** Full scientific & trigonometry support (`SIN()`, `COS()`, `TAN()`, `DEGREES()`, `RADIANS()`).
+
+---
+
+## 3. MySQL Date, Calendar & Binary/System Functions
+
+Indian invoices love **`"15-Aug-2026"`**, whereas databases demand **`'2026-08-15'`**! MySQL handles both directions effortlessly:
+
+| Category | Essential MySQL Functions | Everyday Example |
+| --- | --- | --- |
+| **Format & Parse Dates** | `DATE_FORMAT(dt, fmt)` / `STR_TO_DATE(str, fmt)` | `DATE_FORMAT('2026-08-15', '%d-%b-%Y')` → `'15-Aug-2026'`; `STR_TO_DATE('15 Aug 2026', '%d %M %Y')` → `'2026-08-15'` |
+| **Calendar Helpers** | `DATEDIFF(d1, d2)`, `LAST_DAY(dt)`, `QUARTER(dt)`, `DAYNAME(dt)`, `WEEK(dt)` | `LAST_DAY('2026-02-10')` → `'2026-02-28'` (month-end billing cutoff!) |
+| **Period Math & Time** | `PERIOD_ADD(202603, 5)` → `202608`; `MAKEDATE(2026, 15)` → `'2026-01-15'`; `SEC_TO_TIME(3665)` → `'01:01:05'` | Payroll cycle math in `YYYYMM` integer format! |
+| **Binary / Base Convert** | `BIN(15)` → `'1111'`; `CONV(15, 10, 16)` → `'F'` | Permissions bitmasks & base conversion |
+| **Session & Auto ID** | `LAST_INSERT_ID()`, `DATABASE()`, `CURRENT_USER()`, `VERSION()` | Grabbing the newly generated order `id` immediately after an `INSERT` |
+
+---
+
+## 4. Practice MySQL Reference Logic Live in Browser SQL!
+
+*(Note: This playground runs SQLite WASM—so below we run the exact live SQLite equivalents for **`SUBSTRING_INDEX` domain slicing**, horizontal **`GREATEST`/`LEAST` (`MAX(a,b,c)` scalar form)**, **integer `DIV`**, and **month-end `LAST_DAY()`** so you can verify every output interactively!)*
+
+<SqlTryIt
+  title="MySQL Extended Functions Lab — Email Splitting, Horizontal MAX & Billing End-Dates"
+  setupSql={`
+    CREATE TABLE deliveries_quotes (
+      order_id INTEGER PRIMARY KEY,
+      contact_email TEXT,
+      order_date TEXT,
+      zomato_fee INTEGER,
+      swiggy_fee INTEGER,
+      ondc_fee INTEGER
+    );
+    INSERT INTO deliveries_quotes VALUES
+      (1, 'aarav@swiggy.in', '2024-02-10', 45, 38, 25),
+      (2, 'priya.k@zomato.com', '2026-02-10', 30, 52, 28),
+      (3, 'rohan@ondc.org', '2026-08-15', 60, 49, 35);
+  `}
+  initialSql={`SELECT
+  order_id,
+  SUBSTR(contact_email, 1, INSTR(contact_email, '@') - 1) AS email_user,
+  SUBSTR(contact_email, INSTR(contact_email, '@') + 1) AS email_domain,
+  MIN(zomato_fee, swiggy_fee, ondc_fee) AS lowest_fee,
+  MAX(zomato_fee, swiggy_fee, ondc_fee) AS highest_fee,
+  DATE(order_date, 'start of month', '+1 month', '-1 day') AS billing_month_end
+FROM deliveries_quotes;`}
+  presets={[
+    {
+      label: "Split Email (SUBSTRING_INDEX) + Month End",
+      sql: `SELECT\n  order_id,\n  SUBSTR(contact_email, 1, INSTR(contact_email, '@') - 1) AS email_user,\n  SUBSTR(contact_email, INSTR(contact_email, '@') + 1) AS email_domain,\n  MIN(zomato_fee, swiggy_fee, ondc_fee) AS lowest_fee,\n  MAX(zomato_fee, swiggy_fee, ondc_fee) AS highest_fee,\n  DATE(order_date, 'start of month', '+1 month', '-1 day') AS billing_month_end\nFROM deliveries_quotes;`
+    },
+    {
+      label: "Integer DIV & Leap-Year Days Diff",
+      sql: `SELECT\n  17 / 5 AS integer_div_result,\n  CAST(JULIANDAY('2026-08-31') - JULIANDAY('2026-08-15') AS INTEGER) AS days_diff,\n  LENGTH('Data') AS ascii_len,\n  LENGTH('डाटा') AS utf8_char_len_sqlite;`
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- **`CONCAT_WS()`** prevents a single `NULL` column from wiping out your concatenated string.
+- **`SUBSTRING_INDEX()`**, **`FIND_IN_SET()`**, and **`DATE_FORMAT()` / `STR_TO_DATE()`** solve 90% of messy CSV & Indian date cleaning tasks right inside MySQL.
+- **`GREATEST()` / `LEAST()`** compare columns horizontally on one row; `MAX()` / `MIN()` aggregate vertically down a column!

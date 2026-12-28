@@ -1,0 +1,198 @@
+---
+title: "Day 5: SQL vs MySQL, SQL Sub-Languages (DDL/DML/DCL/TCL/DQL) & Server Basics"
+description: "Distinguish SQL from MySQL, classify all 13 commands across the 5 SQL sub-languages, connect to MySQL CLI, and manage databases."
+pubDate: "2026-12-18"
+author: "Anuj Singh"
+tags: ["sql-basics", "mysql", "ddl", "dml", "dcl", "tcl", "dql"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 2
+moduleTitle: "SQL Building Blocks, Keys & Table Operations"
+lessonNumber: 5
+---
+
+Now that we know how data is modeled in ER diagrams, let us jump into **SQL and MySQL** and understand the commands used to interact with an RDBMS.
+
+## Difference Between SQL and MySQL
+
+- **SQL (Structured Query Language):** The standard language used to manage and query relational databases.
+- **MySQL:** An **RDBMS** software system that stores, retrieves, modifies, and administers databases using SQL.
+
+## What is a Query?
+
+A **query** is a formal question or instruction sent to a database:
+- **Select query:** Retrieves data (`SELECT`).
+- **Action query:** Modifies data or structure (`INSERT`, `UPDATE`, `DELETE`, `CREATE`, etc.).
+
+Consider this `student` table:
+
+| ID | NAME | AGE | GRADE |
+| --- | --- | --- | --- |
+| 1 | JOHN | 21 | 72 |
+| 2 | MIKE | 20 | 68 |
+| 3 | KATE | 22 | 86 |
+| 4 | ANDY | 21 | 94 |
+
+```sql
+SELECT * FROM student WHERE grade > 70;
+```
+
+This query fetches every column (`*`) for students whose grade exceeds `70`—returning **John**, **Kate**, and **Andy**.
+
+<SqlTryIt
+  title="Try It Live: Run Your First SQL Queries on the STUDENT Table"
+  description="Test SELECT queries live in your browser! Try changing 70 to 80 or inspecting all rows."
+  setupSql={`CREATE TABLE student (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    age INTEGER NOT NULL,
+    grade INTEGER NOT NULL
+  );
+  INSERT INTO student VALUES
+    (1, 'JOHN', 21, 72),
+    (2, 'MIKE', 20, 68),
+    (3, 'KATE', 22, 86),
+    (4, 'ANDY', 21, 94);`}
+  initialSql={`SELECT * FROM student WHERE grade > 70;`}
+  presets={[
+    { label: "Grade > 70", sql: "SELECT * FROM student WHERE grade > 70;", note: "Filters out Mike (68) and shows John, Kate, Andy." },
+    { label: "Show All Students", sql: "SELECT * FROM student;", note: "The * wildcard selects every column from the student table." },
+    { label: "Only Names & Grades", sql: "SELECT name, grade FROM student WHERE age >= 21;", note: "Select specific columns instead of * for cleaner output." }
+  ]}
+/>
+
+## The 5 SQL Sub-Languages and Their Commands
+
+SQL statements are grouped into **5 sub-languages** based on what they do:
+
+<MermaidBlock
+  caption="Classification of SQL statements across DDL, DML, DCL, TCL, and DQL"
+  chart={`flowchart TD
+  SQL["SQL Statements"]
+  SQL --> DDL["DDL (Data Definition Language)<br/>CREATE • DROP • ALTER • TRUNCATE"]
+  SQL --> DML["DML (Data Manipulation Language)<br/>INSERT • UPDATE • DELETE"]
+  SQL --> DCL["DCL (Data Control Language)<br/>GRANT • REVOKE"]
+  SQL --> TCL["TCL (Transaction Control Language)<br/>COMMIT • ROLLBACK • SAVEPOINT"]
+  SQL --> DQL["DQL (Data Query Language)<br/>SELECT"]`}
+/>
+
+### 1. DDL — Data Definition Language
+Deals with **schema and structure** of database objects:
+- `CREATE`: Create a database or object (table, index, view, function, stored procedure, trigger).
+- `DROP`: Permanently delete a database or object.
+- `ALTER`: Modify the structure of an existing table or object.
+- `TRUNCATE`: Remove all rows from a table quickly (releasing row storage space while keeping the table structure).
+
+### 2. DQL — Data Query Language
+Performs read queries against data inside tables:
+- `SELECT`: Retrieve data from one or more tables.
+
+### 3. DML — Data Manipulation Language
+Modifies the **rows/data** inside tables:
+- `INSERT`: Add new rows to a table.
+- `UPDATE`: Modify existing values inside a table.
+- `DELETE`: Remove specific or all records from a table.
+
+### 4. DCL — Data Control Language
+Manages **permissions and access rights**:
+- `GRANT`: Give a user access privileges.
+- `REVOKE`: Withdraw previously granted privileges.
+
+### 5. TCL — Transaction Control Language
+Manages **database transactions**:
+- `COMMIT`: Permanently save transaction changes.
+- `ROLLBACK`: Undo changes if an error occurs.
+- `SAVEPOINT`: Mark an intermediate checkpoint inside a transaction.
+
+<ConceptCards
+  title="Interactive Sub-Language Flashcards"
+  subtitle="Tap each SQL family to remember its commands with everyday analogies."
+  cards={[
+    {
+      term: "DDL (Structure)",
+      badge: "CREATE, DROP, ALTER, TRUNCATE",
+      summary: "Builds, reshapes, or tears down table skeletons—not individual rows.",
+      example: "Designing the columns of a brand-new blank notebook before writing inside it."
+    },
+    {
+      term: "DML (Data Rows)",
+      badge: "INSERT, UPDATE, DELETE",
+      summary: "Adds, edits, or removes actual data records inside existing tables.",
+      example: "Writing, erasing, or correcting student marks on the notebook lines."
+    },
+    {
+      term: "DQL (Questions)",
+      badge: "SELECT",
+      summary: "Fetches data to read and analyze without modifying the table.",
+      example: "Opening the notebook and reading only students who scored above 70."
+    },
+    {
+      term: "DCL & TCL (Access & Safety)",
+      badge: "GRANT/REVOKE • COMMIT/ROLLBACK",
+      summary: "DCL controls who can enter; TCL ensures multi-step payments/changes succeed together or roll back safely.",
+      example: "UPI bank transfer: if debit succeeds and credit fails, ROLLBACK refunds immediately."
+    }
+  ]}
+/>
+
+## Connecting & Navigating Databases in MySQL
+
+### Connect to MySQL Server
+
+```bash
+mysql -u root -p
+```
+
+- `-u`: Specifies the MySQL **username**
+- `-p`: Prompts for the **password**
+
+### Essential Navigation Commands
+
+1. **List all databases on the server:**
+   ```sql
+   SHOW DATABASES;
+   ```
+   A fresh MySQL install typically displays default databases such as `information_schema`, `mysql`, `performance_schema`, `sakila`, `sys`, and `world`.
+
+2. **Switch to a database:**
+   ```sql
+   USE sakila;
+   -- Output: Database changed
+   ```
+
+3. **Check which database is currently active:**
+   ```sql
+   SELECT DATABASE();
+   -- Returns: sakila
+   ```
+
+4. **List all tables inside the active database:**
+   ```sql
+   SHOW TABLES;
+   ```
+
+5. **Fetch all data from a table:**
+   ```sql
+   SELECT * FROM staff_list;
+   ```
+
+## Case Study: Creating & Dropping `university`
+
+```sql
+-- 1. Create a new database
+CREATE DATABASE university;
+
+-- 2. Select it as the active database
+USE university;
+
+-- 3. Check tables inside it (returns: Empty set, since no tables exist yet)
+SHOW TABLES;
+
+-- 4. Delete the database from the server
+DROP DATABASE university;
+```
+
+<Callout type="warning" title="After Dropping a Database">
+  Once <code>DROP DATABASE university;</code> runs, the database is gone. Trying <code>USE university;</code> afterward triggers <code>ERROR 1049 (42000): Unknown database 'university'</code>.
+</Callout>

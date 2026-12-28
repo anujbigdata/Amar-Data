@@ -1,0 +1,143 @@
+---
+title: "Day 34: Cross-Database Wildcards, SQL Comments & Complete Operators"
+description: "Explore bracket & range wildcards ([] / - / ^), MS Access wildcard quirks (* ? #), single/multi-line SQL comments (-- and /* */) for debugging, plus Bitwise and Compound operators."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "wildcards", "comments", "operators", "bitwise"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 7
+moduleTitle: "Advanced Querying — Sorting, Sets, Windows & Table Copying"
+lessonNumber: 34
+---
+
+Imagine you are switching jobs: in college you used **MySQL**, your internship runs **Microsoft SQL Server**, and your local clinic still maintains an old **MS Access** sheet! Suddenly `LIKE 'a%'` doesn't behave identically everywhere, AND a senior engineer leaves `-- quick fix` and `/* ... */` notes inside production `.sql` files.
+
+Today we unlock three important cross-dialect SQL skills that weren't in earlier lessons: **Advanced Wildcard Symbols**, **SQL Comments for Debugging**, and **Bitwise & Compound Operators**!
+
+---
+
+## 1. Cross-Database Wildcard Characters (Beyond `%` and `_`)
+
+In Days 14–15 we mastered standard ANSI wildcards (`%`, `_`, `ESCAPE`). Different databases extend wildcards in their own ways:
+
+| Wildcard | Meaning | Supported In | Real Example |
+| --- | --- | --- | --- |
+| **`[charlist]`** | Any **one** character inside the brackets | SQL Server, MS Access | `LIKE '[bsp]%'` matches **B**engaluru, **S**urat, **P**une |
+| **`[a-f]`** | Any **one** character in the alphabetical range | SQL Server, MS Access | `LIKE '[a-f]%'` matches cities starting A through F |
+| **`[^...]` / `[!...]`** | Any single character **NOT** in brackets | `^` (SQL Server), `!` (Access) | `LIKE '[^bsp]%'` excludes B, S, P prefixes |
+| **`*`, `?`, `#`** | MS Access special wildcards | MS Access ONLY | `bl*` (`%`), `h?t` (`_`), `2#5` (digit 0–9: 205..295!) |
+| **`GLOB` (SQLite)** | Case-sensitive Unix-style `[...]` brackets | SQLite (`sql.js`!) | `WHERE city GLOB '[BMP]*'` matches Bengaluru, Mumbai, Pune! |
+
+<Callout type="note" title="No Wildcard = Exact Match">
+  Writing <code>WHERE country LIKE 'India'</code> without any <code>%</code> or <code>_</code> behaves almost identically to <code>WHERE country = 'India'</code>—requiring an exact character-for-character match!
+</Callout>
+
+---
+
+## 2. Leaving Notes & Debugging Queries with **SQL Comments**
+
+Think of **SQL comments** like sticky notes pasted on an exam paper: you can read them, your teammates can read them, and the database engine completely **ignores** them! *(Note: Old MS Access doesn't support `--` or `/* */` comments.)*
+
+1. **Single-Line Comment (`-- text`):** Everything from `--` until the end of that line is ignored—great for short explanations OR disabling one filter during testing:
+   ```sql
+   -- Fetch all Maharashtra & Karnataka orders
+   SELECT * FROM orders
+   WHERE state = 'Karnataka'; -- OR state = 'Maharashtra'
+   ```
+2. **Multi-Line / Inline Comment (`/* text */`):** Everything between `/*` and `*/` is skipped, even spanning **5 lines** OR sitting right **in the middle** of a single SQL statement!
+   ```sql
+   SELECT order_id, /* customer_phone, */ city
+   FROM orders
+   WHERE (city LIKE 'B%' /* OR city LIKE 'D%' */ OR city LIKE 'M%');
+   ```
+   Look how useful mid-line `/* ... */` comments are when debugging long `WHERE` filters—you temporarily hide one branch without deleting a single character!
+
+---
+
+## 3. Complete Operator Categories: Bitwise, Compound & `SOME`
+
+Beyond Arithmetic (`+ - * / %`) and Comparison (`= > < >= <= <>`), SQL Server & enterprise databases also provide:
+
+<ConceptCards
+  title="Extra SQL Operator Types You'll Spot in Interviews"
+  subtitle="Click each card to flip through Compound, Bitwise, and Logical keywords."
+  cards={[
+    {
+      term: "Compound Assignment (+=, -=, *=, /=, %=)",
+      badge: "SQL Server Shorthand",
+      summary: "Updates a variable or column value in-place cleanly without repeating the column name.",
+      example: "SET salary += 5000;  -- SQL Server shorthand for salary = salary + 5000"
+    },
+    {
+      term: "Bitwise Operators (&, |, ^, ~)",
+      badge: "Binary Flag Math",
+      summary: "Compare numbers bit-by-bit (Bitwise AND &, OR |, XOR ^, NOT ~) — handy for permission flags!",
+      example: "SELECT 5 & 3 AS bit_and, 5 | 3 AS bit_or;  -- (0101 & 0011 = 1 | 0111 = 7)"
+    },
+    {
+      term: "SOME Keyword (Synonym for ANY)",
+      badge: "Logical Set Check",
+      summary: "ISO SQL standard keyword identical to ANY: TRUE if at least one subquery row passes.",
+      example: "WHERE price > SOME (SELECT price FROM products WHERE category = 'Tea')"
+    },
+    {
+      term: "Bitwise Compound (&=, ^=, |*=)",
+      badge: "SQL Server T-SQL",
+      summary: "Combines bitwise masking cleanly in stored procedures and scripts.",
+      example: "SET @flags |= 4;  -- turns on the 3rd permission bit cleanly"
+    }
+  ]}
+/>
+
+---
+
+## 4. Test Comments, Bitwise Flags & Bracket Patterns Live
+
+Try running queries with inline `/* ... */` disabled columns, SQLite `GLOB '[BMP]*'` character-class wildcards, and bitwise `&` / `|` flag math below!
+
+<SqlTryIt
+  title="Interactive Lab — SQL Comments, Bracket Wildcards & Bitwise Flags"
+  description="Toggle commented conditions, filter cities with SQLite's [BMP]* bracket matcher, and evaluate bitwise permission flags live."
+  setupSql={`
+CREATE TABLE shipments (
+  id INTEGER PRIMARY KEY,
+  city TEXT,
+  pincode TEXT,
+  flags INTEGER
+);
+INSERT INTO shipments VALUES
+  (1, 'Bengaluru', '560001', 5),
+  (2, 'Mumbai',    '400001', 3),
+  (3, 'Pune',      '411001', 6),
+  (4, 'Surat',     '395001', 1),
+  (5, 'Delhi',     '110001', 7);
+  `}
+  initialSql={`-- Mid-query /* */ comment hides pincode without deleting it\nSELECT id, city, /* pincode, */ flags\nFROM shipments\nWHERE city GLOB '[BMP]*';`}
+  presets={[
+    {
+      label: "Bracket Character Set ([BMP]*)",
+      sql: "SELECT id, city, pincode FROM shipments\nWHERE city GLOB '[BMP]*';",
+      note: "Matches cities starting with B, M, or P cleanly (like SQL Server's LIKE '[BMP]%')!"
+    },
+    {
+      label: "Bitwise Flag Check (&, |)",
+      sql: "SELECT city, flags,\n  (flags & 1) AS has_express_bit,\n  (flags | 8) AS with_vip_flag\nFROM shipments;",
+      note: "Uses bitwise AND (&) to test whether bit 1 is turned ON (flags 5=101, 3=011, 1=001, 7=111)!"
+    },
+    {
+      label: "Inline Debugging Comment /* ... */",
+      sql: "SELECT id, city, pincode\nFROM shipments\nWHERE (city LIKE 'B%' /* OR city LIKE 'S%' */ OR city LIKE 'D%');",
+      note: "Temporarily excludes Surat ('S%') just by wrapping it inside /* ... */."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- SQL Server & MS Access support bracket sets (`LIKE '[bsp]%'` and `[a-f]%`), while Access uses `*`, `?`, and `#`.
+- Use `--` for quick line notes and `/* ... */` to safely comment out multi-line blocks or middle-of-query fragments while debugging.
+- `SOME` is the official SQL standard synonym for `ANY`, while `&` / `|` handle compact binary flag masks.

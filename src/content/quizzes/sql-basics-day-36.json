@@ -1,0 +1,78 @@
+{
+  "title": "Day 36: Cross-Dialect NULL Functions & Inline Subqueries",
+  "description": "Practice COALESCE, ISNULL, NVL, and subqueries placed inside SELECT and FROM clauses.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 7,
+  "moduleTitle": "Advanced Querying — Sorting, Sets, Windows & Table Copying",
+  "lessonNumber": 36,
+  "lessonSlug": "day-36-null-functions-coalesce-inline-subqueries",
+  "questions": [
+    {
+      "id": "d36-q1",
+      "question": "If `Price = 550`, `InStock = 16`, and `InOrder = NULL`, what does `SELECT Price * (InStock + InOrder);` evaluate to WITHOUT any NULL-handling function?",
+      "options": [
+        "`8800`",
+        "`NULL` (because arithmetic with `NULL` turns the entire expression into `NULL`)",
+        "`0`",
+        "`550`"
+      ],
+      "correctIndex": 1,
+      "explanation": "In SQL, adding an unknown number (`16 + NULL`) yields `NULL`, and multiplying by `550` keeps it `NULL`. Wrapping `InOrder` in **`COALESCE(InOrder, 0)`** turns `NULL` cleanly into `0`."
+    },
+    {
+      "id": "d36-q2",
+      "question": "Which null-handling function works across **MySQL, SQL Server, Oracle, PostgreSQL, AND SQLite** while also accepting more than two arguments?",
+      "options": [
+        "`NVL()`",
+        "`ISNULL()`",
+        "`COALESCE(val1, val2, ..., fallback)`",
+        "`IsNull()`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`COALESCE()` is part of the ANSI SQL standard: it inspects arguments left-to-right and returns the very first non-`NULL` value (`NVL` is Oracle-only, and SQL Server's `ISNULL` takes only 2 arguments)."
+    },
+    {
+      "id": "d36-q3",
+      "question": "What does `SELECT product_name, price, (SELECT AVG(price) FROM products) AS avg_price FROM products;` display?",
+      "options": [
+        "Only 1 summary row for the whole table",
+        "**All products**, each carrying the same overall `avg_price` value in an extra column for easy comparison",
+        "Only products priced above average",
+        "An error because `AVG()` requires `GROUP BY`"
+      ],
+      "correctIndex": 1,
+      "explanation": "A scalar subquery inside the `SELECT` list runs cleanly without collapsing rows — ideal for comparing individual prices or marks side by side with a global benchmark."
+    },
+    {
+      "id": "d36-q4",
+      "question": "When placing a subquery inside the `FROM` clause (`SELECT city FROM (SELECT city, COUNT(*) AS cnt FROM shops GROUP BY city) AS CitySummary WHERE cnt > 2;`), what is **`AS CitySummary`** required for?",
+      "options": [
+        "It saves a permanent table to disk",
+        "Databases like MySQL and SQL Server require an **alias** for every derived table created inside `FROM`",
+        "It converts `cnt` into a Primary Key",
+        "It enforces `ORDER BY` sorting"
+      ],
+      "correctIndex": 1,
+      "explanation": "A `FROM (...)` subquery acts as a temporary on-the-fly table (derived table), so most SQL dialects require naming it with an alias right after the closing parenthesis."
+    },
+    {
+      "id": "d36-q5",
+      "question": "Which combination matches each DBMS to its native 2-argument null fallback function?",
+      "options": [
+        "MySQL -> `NVL`, Oracle -> `IFNULL`, SQL Server -> `COALESCE`",
+        "MySQL -> `IFNULL`, SQL Server -> `ISNULL`, Oracle -> `NVL`",
+        "SQL Server -> `IFNULL`, MS Access -> `NVL`, Oracle -> `ISNULL`",
+        "Oracle -> `IIf`, MySQL -> `ISNULL`, SQLite -> `NVL`"
+      ],
+      "correctIndex": 1,
+      "explanation": "MySQL uses `IFNULL(x, alt)`, SQL Server uses `ISNULL(x, alt)`, Oracle uses `NVL(x, alt)`, and ANSI SQL's **`COALESCE()`** works cleanly across all of them."
+    }
+  ]
+}

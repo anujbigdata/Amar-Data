@@ -1,0 +1,78 @@
+{
+  "title": "Day 28: GROUP BY Clause — Summarizing Rows by Category",
+  "description": "Split tables into department, salary, or hiring-year buckets with GROUP BY, combine WHERE + aggregates + ORDER BY, and count group sizes effortlessly.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 5,
+  "moduleTitle": "Grouping, Having & Analytical Query Clauses",
+  "lessonNumber": 28,
+  "lessonSlug": "day-28-group-by-clause-summarizing-rows",
+  "questions": [
+    {
+      "id": "d28-q1",
+      "question": "Why does `SELECT dept_id, COUNT(*) FROM employee GROUP BY dept_id;` return **5** rows instead of **8**?",
+      "options": [
+        "`GROUP BY` deletes duplicate employees",
+        "Our 8 employees belong to 5 distinct departments (`20, 40, 50, 70, 80`), so `GROUP BY dept_id` forms 1 summary bucket per unique `dept_id`",
+        "`COUNT(*)` limits results to 5",
+        "`GROUP BY` removes salaries below 50,000"
+      ],
+      "correctIndex": 1,
+      "explanation": "`GROUP BY dept_id` collects rows sharing the same `dept_id` into one bucket and then runs `COUNT(*)` separately inside each bucket: `(20: 2), (40: 2), (50: 1), (70: 1), (80: 2)`."
+    },
+    {
+      "id": "d28-q2",
+      "question": "How many rows appear when you run `SELECT dept_id, salary FROM employee GROUP BY dept_id, salary;` on our 8 employees?",
+      "options": [
+        "5 rows (only unique departments)",
+        "8 rows, because every `(dept_id, salary)` pair in our 8 rows is unique (the two `42200` earners are in different depts `80` and `40`, and the two `84200` earners are in depts `70` and `20`!)",
+        "6 rows (because salaries repeat)",
+        "1 row"
+      ],
+      "correctIndex": 1,
+      "explanation": "Grouping by **two columns** creates buckets based on the unique **combination** `(dept_id, salary)`. Since Andy is `(80, 42200)` and Anjel is `(40, 42200)`, they sit in distinct buckets -> 8 unique pairs!"
+    },
+    {
+      "id": "d28-q3",
+      "question": "When combining `WHERE` and `GROUP BY` (e.g., `WHERE dept_id != 20 GROUP BY dept_id`), which runs first?",
+      "options": [
+        "`GROUP BY` runs first, then `WHERE` filters the groups",
+        "**`WHERE` runs first** (dropping dept 20 employees before buckets are even built), then `GROUP BY` aggregates the remaining departments",
+        "`ORDER BY` runs before `WHERE`",
+        "They cannot be used in the same query"
+      ],
+      "correctIndex": 1,
+      "explanation": "Row filtering (`WHERE`) always happens **before** grouping (`GROUP BY`). Dropping `dept_id = 20` up front ensures Sales doesn't waste time being grouped at all."
+    },
+    {
+      "id": "d28-q4",
+      "question": "How can you count how many employees were hired in **each calendar year** (`2018`, `2019`, `2020`, `2021`)?",
+      "options": [
+        "`SELECT COUNT(*), YEAR(hire_date) FROM employee;`",
+        "`SELECT COUNT(*), YEAR(hire_date) FROM employee GROUP BY YEAR(hire_date);`",
+        "`SELECT SUM(hire_date) FROM employee ORDER BY hire_date;`",
+        "`SELECT COUNT(DISTINCT hire_date) FROM employee;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "You can pass expressions and functions — like `YEAR(hire_date)` — directly to `GROUP BY`, producing one bucket per year (`2021 -> 5`, `2020 -> 1`, `2019 -> 1`, `2018 -> 1`)."
+    },
+    {
+      "id": "d28-q5",
+      "question": "Which query displays each `dept_id` and its headcount `c`, sorted from **largest department to smallest**?",
+      "options": [
+        "`SELECT dept_id, COUNT(emp_id) AS c FROM employee ORDER BY c DESC GROUP BY dept_id;`",
+        "`SELECT dept_id, COUNT(emp_id) AS c FROM employee GROUP BY dept_id ORDER BY c DESC;`",
+        "`SELECT dept_id, COUNT(emp_id) FROM employee GROUP BY c DESC;`",
+        "`SELECT DISTINCT dept_id FROM employee ORDER BY emp_id DESC;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "In SQL syntax, **`ORDER BY` always comes after `GROUP BY`**, letting you sort the summarized buckets by any alias (`c DESC`) or aggregate!"
+    }
+  ]
+}

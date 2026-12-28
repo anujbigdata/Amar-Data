@@ -1,0 +1,134 @@
+---
+title: "Day 33: SQL ORDER BY & Result Limiting Across Databases (TOP, LIMIT, FETCH FIRST)"
+description: "Sort query results cleanly with ORDER BY ASC/DESC, tie-break multiple columns, and limit returned rows across SQL Server (TOP / PERCENT), MySQL (LIMIT), and Oracle (FETCH FIRST)."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "order-by", "limit", "select-top", "fetch-first"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 7
+moduleTitle: "Advanced Querying — Sorting, Sets, Windows & Table Copying"
+lessonNumber: 33
+---
+
+Whenever you open **Flipkart** or **Amazon** to buy headphones, the first thing you click is **"Sort by: Price — Low to High"** or **"Price — High to Low"**, and the app shows only the **top 10 deals** instead of dumping 50,000 items onto your phone screen at once!
+
+In SQL, **`ORDER BY`** controls the exact sorting order of your output, while **`TOP`**, **`LIMIT`**, and **`FETCH FIRST`** control *how many rows* come back—using slightly different keywords depending on which database your company runs.
+
+---
+
+## 1. Sorting Data with `ORDER BY`
+
+By default, a database reads rows in whatever physical order it stored them. Add **`ORDER BY`** at the end of `SELECT` whenever order matters:
+
+- **Default (`ASC`):** Sorts smallest-to-largest (`10 -> 100`) or alphabetically (`A -> Z`). Writing `ASC` is optional.
+- **Reverse (`DESC`):** Sorts highest-to-lowest (`100 -> 10`) or reverse-alphabetically (`Z -> A`).
+
+### Sorting Multiple Columns & Mixed Directions!
+Suppose our online store `products` table has groceries and electronics across cities. Look what happens when we sort by **two columns**:
+```sql
+SELECT product_name, city, price
+FROM products
+ORDER BY city ASC, price DESC;
+```
+First, SQL groups cities alphabetically (**Bengaluru**, then **Delhi**, then **Mumbai**). Whenever **two products share the same city** (for example two items in Bengaluru), SQL breaks the tie by sorting `price` from **highest to lowest (`DESC`)**!
+
+---
+
+## 2. Limiting Returned Rows Across SQL Databases
+
+Asking a 10-million-row orders table for `SELECT *` without a row cap can choke your network. Every SQL dialect gives a fast way to fetch just the top `N` rows—always pair it with `ORDER BY` so *"top"* is predictable!
+
+<ConceptCards
+  title="Row Limiting Syntax Across 4 Major Databases"
+  subtitle="Click each card to flip between database syntax and percentage/filter tips."
+  cards={[
+    {
+      term: "MySQL, PostgreSQL & SQLite: LIMIT",
+      badge: "Clean Trailing Clause",
+      summary: "Place LIMIT n right at the very end of SELECT (after WHERE and ORDER BY).",
+      example: "SELECT * FROM products WHERE city = 'Mumbai' ORDER BY price DESC LIMIT 3;"
+    },
+    {
+      term: "SQL Server & MS Access: SELECT TOP",
+      badge: "Supports PERCENT Too!",
+      summary: "Placed right after SELECT — lets you grab fixed counts (TOP 3) OR percentages (TOP 50 PERCENT).",
+      example: "SELECT TOP 3 * FROM products ORDER BY price DESC;  -- or TOP 50 PERCENT *"
+    },
+    {
+      term: "Oracle 12c+ & ANSI Standard: FETCH FIRST",
+      badge: "Standard SQL Syntax",
+      summary: "Goes at the bottom after ORDER BY, supporting both fixed rows and percentages.",
+      example: "SELECT * FROM products ORDER BY price DESC FETCH FIRST 3 ROWS ONLY;"
+    },
+    {
+      term: "Where LIMIT Runs With WHERE",
+      badge: "Execution Order Matters",
+      summary: "Database first filters rows in WHERE, sorts them in ORDER BY, and ONLY then slices top N rows.",
+      example: "Always sort BEFORE limiting, otherwise you get 3 random unsorted rows!"
+    }
+  ]}
+/>
+
+<Callout type="tip" title="Real-Life Interview Watchout: Always Pair LIMIT/TOP With ORDER BY">
+  If an interviewer asks for the <strong>"Top 3 costliest phones on Flipkart"</strong> and you write <code>SELECT * FROM phones LIMIT 3;</code> without <code>ORDER BY price DESC</code>, you just get whichever 3 phones happen to sit first on disk—not the costliest ones!
+</Callout>
+
+---
+
+## 3. Try Multi-Column Sorting & Top-N Filtering Live
+
+Explore our sample `products` catalog (featuring everyday Indian grocery & snack staples) using single-column, multi-column mixed `ASC`/`DESC`, alphabetical sort, and `LIMIT` presets below.
+
+<SqlTryIt
+  title="Interactive Lab — ORDER BY & Top-N Result Slicing"
+  description="Sort by price, sort text alphabetically A–Z or Z–A, break ties with mixed ASC/DESC, and extract top rows with WHERE + ORDER BY + LIMIT."
+  setupSql={`
+CREATE TABLE products (
+  product_id INTEGER PRIMARY KEY,
+  product_name TEXT,
+  city TEXT,
+  category TEXT,
+  price REAL
+);
+INSERT INTO products VALUES
+  (1, 'Darjeeling Masala Chai', 'Kolkata',   'Beverages',  240),
+  (2, 'Filter Coffee Roast',    'Bengaluru', 'Beverages',  380),
+  (3, 'Alphonso Mango Pulp',    'Mumbai',    'Groceries',  320),
+  (4, 'Kesar Pista Burfi',      'Delhi',     'Sweets',     490),
+  (5, 'Mysore Pak Classic',     'Bengaluru', 'Sweets',     290),
+  (6, 'Kala Khatta Syrup',      'Mumbai',    'Beverages',  180);
+  `}
+  initialSql={`SELECT product_name, city, price\nFROM products\nORDER BY city ASC, price DESC;`}
+  presets={[
+    {
+      label: "City A–Z, Price High–Low",
+      sql: "SELECT product_name, city, price\nFROM products\nORDER BY city ASC, price DESC;",
+      note: "Bengaluru ties are broken cleanly by highest price first (380 before 290)."
+    },
+    {
+      label: "Top 3 Costliest Products",
+      sql: "SELECT product_name, category, price\nFROM products\nORDER BY price DESC\nLIMIT 3;",
+      note: "Equivalent to SQL Server SELECT TOP 3 ... and Oracle FETCH FIRST 3 ROWS ONLY."
+    },
+    {
+      label: "Top Beverage Under Mumbai/Bengaluru",
+      sql: "SELECT product_name, city, price\nFROM products\nWHERE category = 'Beverages'\nORDER BY price DESC\nLIMIT 2;",
+      note: "WHERE filters to Beverages first -> ORDER BY ranks price -> LIMIT takes top 2."
+    },
+    {
+      label: "Alphabetical Reverse (Z to A)",
+      sql: "SELECT product_id, product_name, price\nFROM products\nORDER BY product_name DESC;",
+      note: "Text columns sort strictly from Z down to A with DESC."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `ORDER BY col1 ASC, col2 DESC` sorts primary keys ascending and breaks ties descending.
+- Use `LIMIT` (MySQL/PostgreSQL/SQLite), `SELECT TOP n` or `TOP 50 PERCENT` (SQL Server/Access), or `FETCH FIRST n ROWS ONLY` (Oracle) to protect performance on huge tables.
+- Filtering (`WHERE`) and sorting (`ORDER BY`) always happen **before** taking the top `N` rows.

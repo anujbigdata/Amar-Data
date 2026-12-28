@@ -1,0 +1,110 @@
+---
+title: "Day 43: SQL Injection Defense — Parameterized Queries & Prepared Statements"
+description: "Understand why string concatenation causes SQL Injection (1=1, OR \"\"=\"\", batched DROP TABLE) and stop it completely using Parameterized Queries and Prepared Statements."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "sql-injection", "parameterized-queries", "prepared-statements", "security"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 8
+moduleTitle: "Database Administration, Constraints, Indexing & Security"
+lessonNumber: 43
+---
+
+Imagine an **exam invigilator** handing out a question paper: instead of letting students write answers strictly inside the answer sheet box, imagine letting a student rewrite the *exam instructions themselves* into `"Give every student 100 marks"`!
+
+That is literally what happens when a developer carelessly glues raw user input (`+ userInput`) directly inside a SQL query string — creating the web's most infamous security vulnerability: **SQL Injection**.
+
+---
+
+## 1. How Vulnerable String Concatenation Breaks
+
+Look at what goes wrong when an app builds SQL by string concatenation:
+```text
+sql = "SELECT * FROM Users WHERE UserId = " + txtUserId
+```
+If a malicious visitor types **`105 OR 1=1`** into the User ID box instead of `105`:
+```sql
+SELECT * FROM Users WHERE UserId = 105 OR 1=1;
+```
+Because **`1 = 1` is ALWAYS TRUE**, the database ignores the `UserId` filter and hands back **every single user record** in the table!
+
+<ConceptCards
+  title="3 Classic SQL Injection Patterns to Guard Against"
+  subtitle="Click each attack pattern to understand why naive string building fails."
+  cards={[
+    {
+      term: "1. Tautology (105 OR 1=1)",
+      badge: "Always-True Trick",
+      summary: "Since OR 1=1 always evaluates to TRUE, WHERE matches every row in the entire table.",
+      example: "Never build: \"WHERE UserId = \" + userInput"
+    },
+    {
+      term: "2. Quote Escape (\" OR \"\"=\")",
+      badge: "Login Bypass",
+      summary: "Closing quotes early turns a login query into Name = \"\" OR \"\"=\"\" AND Pass = \"\" OR \"\"=\"\" -> TRUE!",
+      example: "Lets an attacker bypass login forms without knowing any password!"
+    },
+    {
+      term: "3. Batched Statements (; DROP TABLE ...)",
+      badge: "Destructive Multi-Query",
+      summary: "Separating statements with ; appends destructive DDL right after a normal SELECT.",
+      example: "Input: 105; DROP TABLE Suppliers  ->  reads row 105, then deletes Suppliers!"
+    },
+    {
+      term: "The Fix: Parameters & Prepared Statements",
+      badge: "100% Separation",
+      summary: "Placeholders (?, @param, $1) treat user input strictly as plain data literals—never executable SQL commands.",
+      example: "Even '105 OR 1=1' is searched literally as text rather than evaluated as OR logic!"
+    }
+  ]}
+/>
+
+---
+
+## 2. How **Parameterized Queries** & **Prepared Statements** Stop It Cold
+
+Instead of mixing SQL keywords and user input into one string, **Parameterized Queries** keep a strict wall between the **SQL template** and the **values**:
+
+| Database / Driver | Parameter Placeholder Syntax | Example Query Template |
+| --- | --- | --- |
+| **MySQL / SQLite / JDBC** | `?` | `INSERT INTO customers (name, city) VALUES (?, ?)` |
+| **SQL Server / ASP.NET** | `@name` | `SELECT * FROM Users WHERE UserId = @userid` |
+| **PostgreSQL** | `$1, $2` | `SELECT * FROM Users WHERE UserId = $1` |
+
+### The 2-Stage Prepared Statement Flow
+
+<MermaidBlock
+  chart={`flowchart LR
+    P["1. PREPARE: Send Template Only -> INSERT INTO Guests VALUES (?, ?, ?)"] --> C["DB Parses, Compiles & Optimizes Plan Once"]
+    C --> E1["2. BIND & EXECUTE #1: Pass ('Aarav', 'Patel', 'a@x.in')"]
+    C --> E2["3. REUSE #2: Pass ('Riya', '1=1 OR', 'r@x.in') -> Treated Strictly as Text!"]
+    style P fill:#6366f1,color:#fff
+    style C fill:#0891b2,color:#fff
+    style E1 fill:#10b981,color:#fff
+    style E2 fill:#10b981,color:#fff`}
+  caption="Separating query compilation (Prepare) from typed values (Bind + Execute) stops SQL Injection and accelerates batch inserts."
+/>
+
+Look at an example in MySQL (`mysqli` / prepared statement binding):
+```php
+$stmt = $conn->prepare("INSERT INTO MyGuests (firstname, lastname, email) VALUES (?, ?, ?)");
+$stmt->bind_param("sss", $firstname, $lastname, $email);
+// "sss" tells MySQL each placeholder expects a String ('i' = integer, 'd' = double, 's' = string, 'b' = blob)
+$stmt->execute();
+```
+
+### 4 Big Benefits of Prepared Statements
+1. **Immune to SQL Injection:** Bound values are sent as data, not parsed as SQL syntax — `'105 OR 1=1'` can never alter the `WHERE` tree!
+2. **Less Parsing Time:** Query planning & compilation run **once** even if you execute 10,000 rows in a loop.
+3. **Lower Network Bandwidth:** Subsequent executions only send compact parameter values, not the whole query text again.
+4. **Cleaner Code & Data Types:** Explicit types (`i`, `d`, `s`, `b`) validate structure cleanly before execution.
+
+---
+
+## Key Takeaways
+
+- **Never concatenate raw user input** directly into SQL query strings (`' OR '1'='1`).
+- Always use **Parameterized Queries** (`?`, `@param`, `$1`) and **Prepared Statements** (`prepare` -> `bind` -> `execute`) across backend code.
+- Prepared statements simultaneously protect against SQL injection, speed up repeated executions, and lower bandwidth.

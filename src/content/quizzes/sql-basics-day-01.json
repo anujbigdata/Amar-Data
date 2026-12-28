@@ -1,0 +1,78 @@
+{
+  "title": "Day 1: Data, Database, DBMS, RDBMS & SQL in Simple Words",
+  "description": "Start from zero: understand what data is, how databases organize facts, how DBMS performs CRUD operations, and how SQL communicates with an RDBMS.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 1,
+  "moduleTitle": "Database & ER Modeling Foundations",
+  "lessonNumber": 1,
+  "lessonSlug": "day-01-data-database-dbms-sql",
+  "questions": [
+    {
+      "id": "d1-q1",
+      "question": "What are the four core operations represented by CRUD when managing data in a database?",
+      "options": [
+        "Copy, Rename, Upload, Download",
+        "Create, Read, Update, Delete",
+        "Connect, Run, Undo, Drop",
+        "Compile, Retrieve, Use, Display"
+      ],
+      "correctIndex": 1,
+      "explanation": "CRUD stands for Create (add new records), Read (search/view data), Update (modify existing records), and Delete (remove records you no longer need). A DBMS is the software that handles these four operations reliably."
+    },
+    {
+      "id": "d1-q2",
+      "question": "In the library analogy from Day 1, what does the DBMS represent?",
+      "options": [
+        "The bookshelves holding paper files",
+        "The individual books stored inside the library",
+        "The librarian who finds, adds, updates, and removes books",
+        "The library visitor filling out an admission form"
+      ],
+      "correctIndex": 2,
+      "explanation": "The books are the data and the library is the database, while the DBMS acts as the librarian—receiving requests, fetching the right data, adding new entries, updating existing records, and deleting obsolete ones."
+    },
+    {
+      "id": "d1-q3",
+      "question": "Why should a well-designed application avoid saving user passwords exactly as typed?",
+      "options": [
+        "Passwords cannot contain letters in relational tables",
+        "It should store a scrambled form called a hash for security",
+        "Databases automatically delete plain-text columns",
+        "Passwords are only stored temporarily in browser cookies"
+      ],
+      "correctIndex": 1,
+      "explanation": "To protect user accounts if data is ever exposed, applications convert passwords into a scrambled representation called a hash rather than storing raw plain-text passwords."
+    },
+    {
+      "id": "d1-q4",
+      "question": "Which of the following is an example of an RDBMS (Relational Database Management System)?",
+      "options": [
+        "HTML",
+        "PostgreSQL",
+        "Python",
+        "JSON"
+      ],
+      "correctIndex": 1,
+      "explanation": "An RDBMS is software that manages databases storing data in structured tables (rows and columns). MySQL, PostgreSQL, Oracle Database, and Microsoft SQL Server are well-known RDBMS examples."
+    },
+    {
+      "id": "d1-q5",
+      "question": "In the name Structured Query Language (SQL), why is the word 'Query' used?",
+      "options": [
+        "Because SQL can only fix corrupted disk drives",
+        "Because a query is a formal question or request sent to the database",
+        "Because SQL works exclusively without tables",
+        "Because queries cannot read existing data"
+      ],
+      "correctIndex": 1,
+      "explanation": "In SQL, 'Structured' refers to table-based storage in an RDBMS, 'Query' refers to a question or request sent to the database (like fetching your orders), and 'Language' refers to the fixed keywords and syntax rules used to write it."
+    }
+  ]
+}

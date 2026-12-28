@@ -1,0 +1,78 @@
+{
+  "title": "Day 3: ER Diagrams, Relationships, Strong vs Weak Entities & Participation",
+  "description": "Understand Entity Relationship Diagrams (ERD), 1:1 / 1:M / M:N / M:1 cardinality ratios, strong vs weak entities, identifying relationships, and participation constraints.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "analytics-engineer",
+    "data-analyst"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 1,
+  "moduleTitle": "Database & ER Modeling Foundations",
+  "lessonNumber": 3,
+  "lessonSlug": "day-03-er-diagrams-relationships-keys",
+  "questions": [
+    {
+      "id": "d3-q1",
+      "question": "In a Many-to-One (M:1) relationship—such as many Students enrolling in one Course—which table keeps the reference (foreign key)?",
+      "options": [
+        "The one side (Course) holds references to all students",
+        "The many side (Student) holds a reference to the one side (Course)",
+        "Neither side keeps a reference",
+        "A separate unrelated database stores it automatically"
+      ],
+      "correctIndex": 1,
+      "explanation": "In a Many-to-One (M:1) relationship, the many side keeps a reference to the one side—so each Student row references the single Course they belong to."
+    },
+    {
+      "id": "d3-q2",
+      "question": "What defines a Weak Entity in an ER model?",
+      "options": [
+        "An entity with more than 10 columns",
+        "An entity that lacks a primary key of its own and depends on a strong parent entity",
+        "An entity represented by a single rectangle and single diamond",
+        "An entity that always has partial participation"
+      ],
+      "correctIndex": 1,
+      "explanation": "A Weak Entity does not have sufficient attributes to form a primary key on its own (it only has a partial discriminator key, like Door_No in an Apartment). It depends on a strong entity (Building), uses a double rectangle, connects via a double diamond (identifying relationship), and always has total participation."
+    },
+    {
+      "id": "d3-q3",
+      "question": "Which ER symbol represents a Derived Attribute such as Age?",
+      "options": [
+        "Double rectangle",
+        "Double oval",
+        "Dashed / dotted oval",
+        "Double diamond"
+      ],
+      "correctIndex": 2,
+      "explanation": "In ER notation: a dashed/dotted oval represents a Derived Attribute, a double oval represents a Multivalued Attribute, a double rectangle represents a Weak Entity, and a double diamond represents an Identifying (Weak) Relationship."
+    },
+    {
+      "id": "d3-q4",
+      "question": "If company policy states that every User must be registered as either a Seller or a Buyer, what type of participation does the User entity have?",
+      "options": [
+        "Partial participation (single line)",
+        "Total participation (double line)",
+        "Zero cardinality",
+        "Derived participation"
+      ],
+      "correctIndex": 1,
+      "explanation": "Total participation (drawn with a double line) means every single entity in the entity set must participate in at least one relationship instance. By contrast, partial participation (single line) means some entities may remain unrelated (e.g., not every Person is a Student)."
+    },
+    {
+      "id": "d3-q5",
+      "question": "What is the correct first step when designing an ER Diagram for a new system like a University database?",
+      "options": [
+        "Write INSERT queries immediately",
+        "Identify the entities involved in the system",
+        "Choose indexes and storage engines",
+        "Delete all optional attributes"
+      ],
+      "correctIndex": 1,
+      "explanation": "The 5-step ER modeling workflow starts by (1) Identifying the entities, (2) Establishing relationships between them, (3) Determining cardinality ratios, (4) Identifying attributes for each entity, and (5) Classifying each attribute's type."
+    }
+  ]
+}

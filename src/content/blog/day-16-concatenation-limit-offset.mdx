@@ -1,0 +1,121 @@
+---
+title: "Day 16: Concatenation Operator (||), LIMIT & OFFSET"
+description: "Stitch columns and text sentences together with || (plus MySQL's PIPES_AS_CONCAT mode), and paginate outputs using LIMIT and OFFSET."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "concatenation", "limit", "offset", "pagination"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 3
+moduleTitle: "Filtering, Concatenation & Query Operators"
+lessonNumber: 16
+---
+
+Think about building a custom **WhatsApp welcome message** for every new intern joining your company:
+`"EMPLOYEE kelly IS HIRED ON 2021-01-22"` — and only wanting to load **2 rows per page** on your admin dashboard so the browser doesn't freeze!
+
+Today we combine **String Concatenation (`||`)** with **`LIMIT`** and **`OFFSET`**.
+
+---
+
+## 1. Joining Values with Concatenation (`||`)
+
+The double-pipe operator **`||`** stitches together columns, numbers, dates, and literal text (wrapped in single quotes `'...'`) into a single formatted string:
+
+- `SELECT first_name || last_name FROM employee;` -> `kellydavis`, `tomtaylor`, ...
+- Add spaces or readable labels inside `'...'`:
+  ```sql
+  SELECT
+    first_name || ' GETS ' || salary || ' AS SALARY' AS details
+  FROM employee;
+  ```
+- Generate comma-separated CSV rows (`kelly,davis,davis@gmail.com`):
+  ```sql
+  SELECT first_name || ',' || last_name || ',' || email AS csv_line
+  FROM employee
+  WHERE emp_id < 3;
+  ```
+
+<Callout type="warning" title="Important MySQL Setting: PIPES_AS_CONCAT">
+  PostgreSQL, Oracle, and SQLite support <code>||</code> for string concatenation right away. In <strong>MySQL</strong>, <code>||</code> defaults to logical <code>OR</code> unless you switch modes first:<br />
+  <code>SET @old_sql_mode = @@sql_mode;</code><br />
+  <code>SET @@sql_mode = PIPES_AS_CONCAT;</code><br />
+  (Or simply use <code>CONCAT(...)</code> — which we'll cover in Module 4!)
+</Callout>
+
+### Why `FROM employee` Repeats Constant Strings
+
+Watch out for a funny beginner gotcha! Compare:
+- `SELECT 'RAM' || 'ROHAN' FROM employee;` -> Prints **`RAMROHAN` 8 times** (once for each row in `employee`!).
+- `SELECT 'RAM' || 'ROHAN';` -> Prints **`RAMROHAN` once**!
+
+---
+
+## 2. Controlling Page Size with `LIMIT` & `OFFSET`
+
+Think of a book index:
+- **`LIMIT 2`:** *"Show me only the first 2 rows."*
+- **`LIMIT 2 OFFSET 2`:** *"Skip the first 2 rows (`OFFSET 2`), start from Row 3, and show me 2 rows (`LIMIT 2`)."*
+
+That exact formula (`LIMIT page_size OFFSET skip_count`) drives pagination across YouTube comments, e-commerce catalogs, and Google Search!
+
+---
+
+## 3. Try Concatenation & Pagination Live
+
+<SqlTryIt
+  title="Interactive Lab — || Concatenation, LIMIT & OFFSET"
+  description="Format readable employee sentences, build CSV lines, and slice rows by page using LIMIT + OFFSET."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  hire_date TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis', 'davis@gmail.com', '2021-01-22', 78000, 80),
+  (2, 'tom',   'taylor', 'tom@gmail.com',  '2020-09-22', 84200, 70),
+  (3, 'mike',  'whalen', 'mike@gmail.com', '2021-06-30', 98200, 50),
+  (4, 'andy',  'lumb',   'andy@gmail.com', '2021-02-27', 42200, 80),
+  (5, 'anjel', 'nair',   'anj@gmail.com',  '2019-09-26', 42200, 40),
+  (6, 'ram',   'kumar',  'ram@gmail.com',  '2018-12-26', 64200, 40),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',   '2021-02-09', 84200, 20),
+  (8, 'john',  'king',   'j0@gmail.com',   '2021-02-09', 124200, 20);
+  `}
+  initialSql={`SELECT\n  'EMPLOYEE ' || first_name || ' IS HIRED ON ' || hire_date AS details\nFROM employee;`}
+  presets={[
+    {
+      label: "Salary Sentence",
+      sql: "SELECT first_name || ' GETS ' || salary || ' AS SALARY' AS details\nFROM employee;",
+      note: "Combines text columns, literal strings, and numeric salary cleanly."
+    },
+    {
+      label: "Page 1 (LIMIT 2)",
+      sql: "SELECT first_name || ',' || last_name || ',' || email AS csv_row\nFROM employee\nLIMIT 2;",
+      note: "Returns the first 2 rows: kelly and tom."
+    },
+    {
+      label: "Page 2 (LIMIT 2 OFFSET 2)",
+      sql: "SELECT emp_id, first_name || ',' || last_name || ',' || email AS csv_row\nFROM employee\nLIMIT 2 OFFSET 2;",
+      note: "Skips kelly and tom (OFFSET 2) and returns row 3 (mike) and row 4 (andy)!"
+    },
+    {
+      label: "Single-Row Constant vs FROM",
+      sql: "SELECT 'RAM' || 'ROHAN' AS combined_once;",
+      note: "Without FROM employee, this runs once instead of 8 times!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Single quotes `'...'` wrap literal text inside concatenation (`'EMPLOYEE ' || first_name`).
+- In MySQL, enable `PIPES_AS_CONCAT` before using `||`, or use `CONCAT()`.
+- `LIMIT n OFFSET k` skips `k` rows and shows up to `n` rows — essential for pagination!

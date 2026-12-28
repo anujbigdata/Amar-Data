@@ -1,0 +1,78 @@
+{
+  "title": "Day 33: SQL ORDER BY & Row Limiting Across Databases",
+  "description": "Test multi-column ASC/DESC sorting and cross-database row limiting (TOP, LIMIT, FETCH FIRST).",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 7,
+  "moduleTitle": "Advanced Querying — Sorting, Sets, Windows & Table Copying",
+  "lessonNumber": 33,
+  "lessonSlug": "day-33-order-by-and-row-limiting",
+  "questions": [
+    {
+      "id": "d33-q1",
+      "question": "If you write `SELECT * FROM products ORDER BY price;` without writing `ASC` or `DESC`, how does SQL sort `price`?",
+      "options": [
+        "Descending (`DESC`) by default",
+        "**Ascending (`ASC`)** by default — lowest price first",
+        "In reverse insertion order",
+        "It raises a syntax error until `ASC` or `DESC` is typed"
+      ],
+      "correctIndex": 1,
+      "explanation": "`ORDER BY` always sorts **ascending (`ASC`)** automatically unless you explicitly add `DESC`."
+    },
+    {
+      "id": "d33-q2",
+      "question": "In `SELECT * FROM products ORDER BY city ASC, price DESC;`, when does `price DESC` affect the row order?",
+      "options": [
+        "It overrides `city ASC` completely",
+        "Only when two or more rows share the **exact same `city`** — sorting those tied rows from highest `price` to lowest `price`",
+        "Only on text prices",
+        "It discards ties cleanly"
+      ],
+      "correctIndex": 1,
+      "explanation": "Multi-column `ORDER BY` applies left-to-right: `city` sets the main alphabetical order, and `price DESC` acts as the tie-breaker whenever cities match."
+    },
+    {
+      "id": "d33-q3",
+      "question": "Which syntax returns the **first 50%** of rows from `customers` in **SQL Server** and **Oracle**?",
+      "options": [
+        "`SELECT LIMIT 50% * FROM customers;`",
+        "`SELECT TOP 50 PERCENT * FROM customers;` (SQL Server) and `FETCH FIRST 50 PERCENT ROWS ONLY` (Oracle)",
+        "`ORDER BY 50 PERCENT`",
+        "`WHERE ROWNUM <= 50%`"
+      ],
+      "correctIndex": 1,
+      "explanation": "SQL Server uses `SELECT TOP n PERCENT ...` right after `SELECT`, whereas Oracle uses `FETCH FIRST n PERCENT ROWS ONLY` at the end."
+    },
+    {
+      "id": "d33-q4",
+      "question": "Why should `SELECT * FROM orders LIMIT 3;` usually be avoided unless paired with `ORDER BY`?",
+      "options": [
+        "`LIMIT 3` without `ORDER BY` returns 3 arbitrary rows in whatever storage order the DB engine reads first",
+        "`LIMIT` crashes without `ASC`",
+        "Without `ORDER BY`, `LIMIT 3` deletes all other rows",
+        "`WHERE` cannot run without `ORDER BY`"
+      ],
+      "correctIndex": 0,
+      "explanation": "Databases do not guarantee natural row ordering on disk. Adding `ORDER BY` before `LIMIT` guarantees deterministic, repeatable top-N results."
+    },
+    {
+      "id": "d33-q5",
+      "question": "To display the **2 most expensive items in Mumbai**, which clause order is valid across MySQL and SQLite?",
+      "options": [
+        "`SELECT * FROM products LIMIT 2 WHERE city = 'Mumbai' ORDER BY price DESC;`",
+        "`SELECT * FROM products ORDER BY price DESC LIMIT 2 WHERE city = 'Mumbai';`",
+        "`SELECT * FROM products WHERE city = 'Mumbai' ORDER BY price DESC LIMIT 2;`",
+        "`SELECT TOP 2 * FROM products WHERE city = 'Mumbai';`"
+      ],
+      "correctIndex": 2,
+      "explanation": "Written order in SQL must place `WHERE` before `ORDER BY`, and `LIMIT` comes right at the end (`SELECT -> FROM -> WHERE -> ORDER BY -> LIMIT`)."
+    }
+  ]
+}

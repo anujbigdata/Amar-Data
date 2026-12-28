@@ -1,0 +1,134 @@
+---
+title: "Day 37: Window Functions — OVER(), PARTITION BY, ROW_NUMBER, RANK, DENSE_RANK, LAG & LEAD"
+description: "Run analytical calculations across rows WITHOUT collapsing them like GROUP BY: rank toppers with ROW_NUMBER/RANK/DENSE_RANK, compute running totals, and compare previous/next rows with LAG and LEAD."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "window-functions", "over", "partition-by", "row-number", "rank", "lag-lead"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "10 min read"
+course: "sql-basics"
+moduleNumber: 7
+moduleTitle: "Advanced Querying — Sorting, Sets, Windows & Table Copying"
+lessonNumber: 37
+---
+
+Suppose you are analyzing **IPL season scores** or **CBSE Class 12 marks** across Section A and Section B:
+- If you run **`GROUP BY section`**, SQL crushes 10 students down into **2 summary rows** (`Section A Avg`, `Section B Avg`) — you lose every student's individual name and marks!
+- What if HR or your cricket analyst asks: *"Show **every single player's row**, PLUS their team's average right next to their score, PLUS their rank (`1, 2, 3`)?"*
+
+That superpower is **SQL Window Functions** — powered by the **`OVER (...)`** keyword!
+
+---
+
+## 1. `GROUP BY` vs `OVER()`: Never Lose Your Rows!
+
+Think of a **`Window`** as a clear glass frame placed around a slice of rows:
+- **`AVG(runs) OVER ()`:** The window covers **the entire table**, returning the grand average alongside *every* player.
+- **`AVG(runs) OVER (PARTITION BY team)`:** `PARTITION BY team` creates mini-windows **per team** (just like `GROUP BY` buckets!), calculating CSK's average for CSK players and MI's average for MI players while keeping **all rows visible**!
+
+---
+
+## 2. `ROW_NUMBER()`, `RANK()`, and `DENSE_RANK()` (When Ties Happen!)
+
+Suppose three students score **`95`, `92`, `92`, `88`** marks in Physics. Watch how each ranking function reacts to the tie at `92`:
+
+| Student Marks | `ROW_NUMBER()` | `RANK()` | `DENSE_RANK()` |
+| --- | --- | --- | --- |
+| **95** | `1` | `1` | `1` |
+| **92** (Tie!) | `2` | `2` | `2` |
+| **92** (Tie!) | `3` | `2` | `2` |
+| **88** | `4` *(No ties allowed)* | **`4`** *(Skips `3`!)* | **`3`** *(No gaps!)* |
+
+<ConceptCards
+  title="Core Window Functions You Must Know"
+  subtitle="Click each card to flip between intuition and real SQL syntax."
+  cards={[
+    {
+      term: "Top N per Group (ROW_NUMBER + Subquery)",
+      badge: "#1 Interview Pattern",
+      summary: "Partition by category/team, assign ROW_NUMBER() DESC, then filter RowNum = 1 (or <= 3) outside!",
+      example: "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY team ORDER BY runs DESC) AS rn FROM scores) t WHERE rn = 1;"
+    },
+    {
+      term: "Running Total: SUM(...) OVER (ORDER BY ...)",
+      badge: "Cumulative Sum",
+      summary: "Adding ORDER BY inside SUM() OVER makes SQL accumulate step-by-step from row 1 downward!",
+      example: "SUM(spend) OVER (ORDER BY month_num) AS cumulative_spend"
+    },
+    {
+      term: "LAG() & LEAD() + FIRST_VALUE()",
+      badge: "Month-over-Month Diff",
+      summary: "LAG() grabs the previous row's value (month 1 = NULL); LEAD() peeks at the next row; FIRST_VALUE() reads row 1.",
+      example: "runs - LAG(runs) OVER (ORDER BY match_no) AS change_from_prev"
+    },
+    {
+      term: "Database Support Note",
+      badge: "Modern Engines Only",
+      summary: "Supported in MySQL 8.0+, PostgreSQL, SQL Server, Oracle, and SQLite 3.25+ (NOT supported in MS Access).",
+      example: "PARTITION BY and ORDER BY inside OVER (...) are both optional!"
+    }
+  ]}
+/>
+
+---
+
+## 3. Practice Rankings, Running Totals, Top-Per-Team & `LAG`/`LEAD` Live!
+
+Our live SQLite engine (`3.54.1`) executes **full real SQL Window Functions** natively! Run all 4 interview patterns right here on our `ipl_scores` and `monthly_upi` datasets!
+
+<SqlTryIt
+  title="Interactive Lab — Live Window Functions Playground"
+  description="Test ROW_NUMBER vs RANK vs DENSE_RANK on ties, Top-1 per team, cumulative UPI running totals, and LAG/LEAD comparisons live."
+  setupSql={`
+CREATE TABLE ipl_scores (
+  player TEXT,
+  team TEXT,
+  runs INTEGER
+);
+INSERT INTO ipl_scores VALUES
+  ('Virat',  'RCB', 95),
+  ('Faf',    'RCB', 92),
+  ('Rajat',  'RCB', 92),
+  ('DK',     'RCB', 68),
+  ('Surya',  'MI',  102),
+  ('Rohit',  'MI',  74),
+  ('Tilak',  'MI',  74);
+
+CREATE TABLE monthly_upi (
+  m_id INTEGER PRIMARY KEY,
+  month_name TEXT,
+  spend INTEGER
+);
+INSERT INTO monthly_upi VALUES
+  (1, 'Jan', 4200),
+  (2, 'Feb', 5100),
+  (3, 'Mar', 3900),
+  (4, 'Apr', 6400);
+  `}
+  initialSql={`SELECT\n  player,\n  team,\n  runs,\n  ROW_NUMBER() OVER (ORDER BY runs DESC) AS row_num,\n  RANK()       OVER (ORDER BY runs DESC) AS std_rank,\n  DENSE_RANK() OVER (ORDER BY runs DESC) AS dense_rank\nFROM ipl_scores;`}
+  presets={[
+    {
+      label: "PARTITION BY Team Average",
+      sql: "SELECT player, team, runs,\n  ROUND(AVG(runs) OVER (), 1) AS league_avg,\n  ROUND(AVG(runs) OVER (PARTITION BY team), 1) AS team_avg\nFROM ipl_scores;",
+      note: "Keeps all 7 player rows while displaying both league average and each player's own team average!"
+    },
+    {
+      label: "Top Scorer Per Team (rn = 1)",
+      sql: "SELECT team, player, runs\nFROM (\n  SELECT team, player, runs,\n    ROW_NUMBER() OVER (PARTITION BY team ORDER BY runs DESC) AS rn\n  FROM ipl_scores\n) AS ranked\nWHERE rn = 1;",
+      note: "Classic Top-N per group interview solution: returns Surya (MI: 102) and Virat (RCB: 95)."
+    },
+    {
+      label: "Running Total & LAG/LEAD (UPI Spend)",
+      sql: "SELECT month_name, spend,\n  SUM(spend)  OVER (ORDER BY m_id) AS running_total,\n  LAG(spend)  OVER (ORDER BY m_id) AS prev_month,\n  LEAD(spend) OVER (ORDER BY m_id) AS next_month,\n  FIRST_VALUE(spend) OVER (ORDER BY m_id) AS jan_baseline\nFROM monthly_upi;",
+      note: "Calculates cumulative yearly spend plus month-to-month LAG/LEAD neighbors cleanly!"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Window functions keep every original row while appending group comparisons (`OVER (PARTITION BY ...)`).
+- On tied values, `RANK()` skips numbers (`1, 2, 2, 4`) whereas `DENSE_RANK()` leaves zero gaps (`1, 2, 2, 3`).
+- Use `ROW_NUMBER() OVER (PARTITION BY ...)` inside a subquery to cleanly solve *"Top N per category"* problems, and `LAG()`/`LEAD()` to compare consecutive rows.

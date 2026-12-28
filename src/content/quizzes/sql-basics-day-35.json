@@ -1,0 +1,78 @@
+{
+  "title": "Day 35: Combining Result Sets Vertically with UNION & UNION ALL",
+  "description": "Practice combining SELECT outputs with UNION deduplication, UNION ALL performance, and column matching rules.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 7,
+  "moduleTitle": "Advanced Querying — Sorting, Sets, Windows & Table Copying",
+  "lessonNumber": 35,
+  "lessonSlug": "day-35-union-and-union-all",
+  "questions": [
+    {
+      "id": "d35-q1",
+      "question": "If Query 1 returns 3 cities `('Mumbai', 'Bengaluru', 'Pune')` and Query 2 returns 3 cities `('Mumbai', 'Bengaluru', 'Indore')`, how many rows do `UNION` vs `UNION ALL` output?",
+      "options": [
+        "`UNION` returns 6 rows and `UNION ALL` returns 4 rows",
+        "`UNION` removes duplicates and returns **4 rows**, while `UNION ALL` keeps duplicates and returns **6 rows**",
+        "Both return 4 rows",
+        "Both return 6 rows sorted by name"
+      ],
+      "correctIndex": 1,
+      "explanation": "`UNION` automatically deduplicates overlapping values (`Mumbai`, `Bengaluru`), yielding 4 distinct cities. `UNION ALL` preserves all rows from both queries (`3 + 3 = 6`)."
+    },
+    {
+      "id": "d35-q2",
+      "question": "Which requirement causes an error if violated when combining two queries with `UNION`?",
+      "options": [
+        "Both tables must have the same table name",
+        "Both `SELECT` queries must output the **exact same number of columns** with compatible types in the same order",
+        "Both tables must have identical row counts",
+        "Both `SELECT` queries must omit `WHERE` clauses"
+      ],
+      "correctIndex": 1,
+      "explanation": "`UNION` aligns column positions vertically: a 2-column `SELECT` cannot `UNION` directly with a 3-column `SELECT`."
+    },
+    {
+      "id": "d35-q3",
+      "question": "Why is **`UNION ALL`** noticeably faster than **`UNION`** on large million-row analytics tables when you know duplicates don't exist (or should be kept)?",
+      "options": [
+        "`UNION ALL` skips scanning `WHERE` filters",
+        "`UNION` has to sort or hash the entire combined result to eliminate duplicate rows, whereas `UNION ALL` streams results immediately",
+        "`UNION ALL` drops indexes temporarily",
+        "`UNION ALL` compresses text values"
+      ],
+      "correctIndex": 1,
+      "explanation": "Checking millions of rows for duplicates (`UNION` / `DISTINCT`) takes extra CPU & memory. If duplicates don't matter or can't occur, `UNION ALL` avoids that entire deduplication step."
+    },
+    {
+      "id": "d35-q4",
+      "question": "In `SELECT 'Customer' AS contact_type, name FROM customers UNION SELECT 'Supplier', name FROM suppliers;`, where does the heading `contact_type` come from?",
+      "options": [
+        "Only from the **first `SELECT`** statement",
+        "Only from the last `SELECT` statement",
+        "From both statements merged",
+        "SQL creates a default column `Expr1`"
+      ],
+      "correctIndex": 0,
+      "explanation": "In a `UNION` query, column names and aliases for the final output table always come from the **first `SELECT`** block."
+    },
+    {
+      "id": "d35-q5",
+      "question": "Where should `ORDER BY` be placed to sort the final combined directory returned by a `UNION`?",
+      "options": [
+        "Inside the first `SELECT` only",
+        "Once at the **very end** after the last `SELECT` statement",
+        "Right before the `UNION` keyword",
+        "`ORDER BY` cannot be used with `UNION`"
+      ],
+      "correctIndex": 1,
+      "explanation": "A single `ORDER BY` at the very bottom sorts the entire combined result set of the `UNION`."
+    }
+  ]
+}

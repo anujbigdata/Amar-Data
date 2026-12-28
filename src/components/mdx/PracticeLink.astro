@@ -1,0 +1,51 @@
+---
+interface Props {
+  type: 'interview-prep' | 'quiz' | 'course';
+  slug: string;
+  title?: string;
+  description?: string;
+}
+
+const { type, slug, title, description } = Astro.props;
+
+const routePrefix: Record<Props['type'], string> = {
+  'interview-prep': '/interview-prep',
+  quiz: '/quizzes',
+  course: '/courses',
+};
+
+const labels: Record<Props['type'], string> = {
+  'interview-prep': 'Interview Prep',
+  quiz: 'Quiz',
+  course: 'Course',
+};
+
+if (!Object.prototype.hasOwnProperty.call(routePrefix, type)) {
+  throw new Error(`Invalid PracticeLink type: ${String(type)}`);
+}
+if (!/^[a-z0-9-]+$/i.test(slug)) {
+  throw new Error(`Invalid PracticeLink slug: ${String(slug)}`);
+}
+
+const href = `${routePrefix[type]}/${slug}`;
+---
+
+<a
+  href={href}
+  class="not-prose group my-6 flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-indigo-500/60 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/70 dark:hover:border-cyan-500/50"
+>
+  <div class="space-y-1">
+    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-cyan-400">
+      {labels[type]}
+    </span>
+    <div class="font-semibold text-zinc-900 group-hover:text-indigo-600 dark:text-zinc-100 dark:group-hover:text-cyan-300">
+      {title ?? `Open ${labels[type]}: ${slug}`}
+    </div>
+    {description && (
+      <p class="text-xs text-zinc-600 dark:text-zinc-400">{description}</p>
+    )}
+  </div>
+  <span class="shrink-0 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition group-hover:border-indigo-500 group-hover:bg-indigo-600 group-hover:text-white dark:border-zinc-700 dark:text-zinc-300">
+    Launch &rarr;
+  </span>
+</a>

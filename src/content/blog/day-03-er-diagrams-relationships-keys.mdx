@@ -1,0 +1,181 @@
+---
+title: "Day 3: ER Diagrams, Relationships, Strong vs Weak Entities & Participation"
+description: "Understand Entity Relationship Diagrams (ERD), 1:1 / 1:M / M:N / M:1 cardinality ratios, strong vs weak entities, identifying relationships, and participation constraints."
+pubDate: "2026-12-16"
+author: "Anuj Singh"
+tags: ["sql-basics", "er-diagram", "cardinality", "database-design"]
+roles: ["data-engineer", "analytics-engineer", "data-analyst"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 1
+moduleTitle: "Database & ER Modeling Foundations"
+lessonNumber: 3
+---
+
+Before writing `CREATE TABLE` statements, database engineers model data requirements visually using an **Entity Relationship Diagram (ERD)**.
+
+Today we will understand:
+
+- What an ER Diagram is and why we draw it
+- Core components (Entity, Attribute, Relationship)
+- Cardinality ratios (`1:1`, `1:M`, `M:N`, `M:1`)
+- Strong vs. Weak Entities & Identifying Relationships
+- Total vs. Partial Participation
+- Standard ER symbols & a University Case Study
+
+## What is an ER Diagram?
+
+An **Entity Relationship Diagram (ERD)** visualizes the logical structure of a database by showing **entities**, their **attributes**, and the **relationships** connecting them.
+
+Completing ER modeling before creating tables helps analyze requirements systematically and prevents messy structural redesigns later.
+
+For example, a University database might include **Students**, **Courses**, and **Lecturers**, where a `Student` entity has `RollNo`, `Name`, and `DeptID`, linked to `Courses` and `Lecturers`.
+
+## Core Components of an ER Diagram
+
+1. **Entity (Rectangle):** A person, place, object, event, or concept about which data is stored (e.g., `Car`, `Student`).
+2. **Attribute (Oval):** A property or characteristic of an entity (e.g., `Color` of a Car, `Name` of a Student).
+3. **Relationship (Diamond / Verb Phrase):** An association connecting two or more entity sets (e.g., *"Blue Car belongs to Student Jack"*).
+
+## Relationship & Cardinality Ratio
+
+A **relationship** is an association between entities, and **cardinality ratio** specifies how many instances of one entity participate with instances of another entity.
+
+### 1. One-to-One (`1:1`)
+One record in Entity A connects to **at most one** record in Entity B.  
+*Example:* One `Student` (`RollNo`, `StudentName`, `Class`) enrolls in **one** `Course` (`CourseCode`, `CourseName`, `Duration`), with `Date of Enroll` on the `Enroll` relationship.
+
+### 2. One-to-Many (`1:M`)
+One record in Entity A associates with **multiple** records in Entity B.  
+*Example:* One `Student` can enroll in **many** `Courses`.
+
+### 3. Many-to-Many (`M:N`)
+Multiple records in Entity A associate with **multiple** records in Entity B.  
+*Example:* Multiple `Students` can enroll across multiple `Courses`.
+
+### 4. Many-to-One (`M:1`)
+Multiple records in Entity A reference **one** record in Entity B. Here, the **many side stores a reference to the one side**.  
+*Example:* Many `Students` enroll in **one** `Course`.
+
+<ConceptCards
+  title="Interactive Cardinality & Participation Explorer"
+  subtitle="Tap each relationship rule to see a fun real-world campus or app example."
+  cards={[
+    {
+      term: "One-to-One (1:1)",
+      badge: "Cardinality",
+      summary: "One entity in Set A connects to at most one entity in Set B.",
+      example: "One student has one official University ID Card, and that ID Card belongs to only one student."
+    },
+    {
+      term: "One-to-Many (1:M)",
+      badge: "Cardinality",
+      summary: "One entity in Set A connects to multiple entities in Set B.",
+      example: "One Spotify user creates many playlists, while each playlist belongs to that creator."
+    },
+    {
+      term: "Many-to-Many (M:N)",
+      badge: "Cardinality",
+      summary: "Entities on both sides can link to multiple records on the other side.",
+      example: "Students can join multiple campus clubs, and each club has many student members."
+    },
+    {
+      term: "Strong vs. Weak Entity",
+      badge: "Identity",
+      summary: "Strong has its own Primary Key (single box); Weak depends on a parent (double box + double diamond).",
+      example: "Building (B_No) is Strong; Apartment (Door_No) is Weak because Door 101 repeats across buildings!"
+    }
+  ]}
+/>
+
+<MermaidBlock
+  caption="Comparing 1:1, 1:M, M:1, and M:N cardinalities in Crow's Foot ER notation"
+  chart={`erDiagram
+  STUDENT_1 ||--|| COURSE_1 : "1:1 enrolls"
+  STUDENT_2 ||--o{ COURSE_2 : "1:M enrolls"
+  STUDENT_3 }o--|| COURSE_3 : "M:1 enrolls"
+  STUDENT_4 }o--o{ COURSE_4 : "M:N enrolls"`}
+/>
+
+## Strong Entity vs. Weak Entity
+
+### Strong Entity
+A **Strong Entity** contains sufficient attributes to uniquely identify every record—it has its own **primary key** (represented by underlining the key attribute).
+- Drawn with a **single rectangle**.
+- Relationship between two strong entities uses a **single diamond**.
+- *Example:* `Student` (`Student_ID` primary key, `Stu_Name`) and `Course` (`Course_ID` primary key, `Co_Name`).
+
+### Weak Entity
+A **Weak Entity** does not have enough attributes to form a primary key on its own. Instead, it has a **partial discriminator key** and depends on a parent **Strong Entity** for unique identification.
+- Drawn with a **double rectangle**.
+- Connected via a **double diamond** (called an **identifying relationship**).
+- Connected with **double lines** (total participation).
+- *Example:* `Building` (`B_Number` primary key, `B_Name`, `Address`) and `Apartment` (`Door_No` partial discriminator). Multiple apartments on different floors can share the same door number, so `Apartment` needs `B_Number` from `Building` to be uniquely identified.
+
+| Feature | Strong Entity | Weak Entity |
+| --- | --- | --- |
+| Primary Key | Always has its own Primary Key | No full Primary Key; has a partial discriminator key |
+| Dependency | Independent of other entities | Dependent on a Strong Entity |
+| Entity Symbol | Single rectangle | Double rectangle |
+| Relationship Symbol | Single diamond (between two strong entities) | Double diamond (with its parent strong entity) |
+| Participation | May have total or partial participation | Always has **total participation** |
+
+## Identifying Relationship
+
+An **identifying relationship** connects a parent (strong) entity to a child (weak) entity where the child depends on the parent for its identity and cannot exist independently without it.
+
+## Participation Constraints
+
+Participation defines whether every entity in a set must join a relationship:
+
+- **Total Participation (Double Line `===`):** Every entity in the set must appear in at least one relationship instance.  
+  *Example:* If company policy says every `User` must be either a `Buyer` or a `Seller`, `User` cannot exist outside that relationship—that is total participation.
+- **Partial Participation (Single Line `---`):** Some entities in the set may not participate in the relationship.  
+  *Example:* Relating `Person` and `Student`—not every `Person` is a `Student` (some are employees, retirees, etc.), so `Person` has partial participation.
+
+## Standard ER Diagram Symbols Reference
+
+| Concept | Classic Chen Notation |
+| --- | --- |
+| Entity | Single Rectangle |
+| Attribute | Single Oval |
+| Relationship | Single Diamond |
+| Connection / Link | Single Solid Line |
+| Multivalued Attribute | Double Oval |
+| Derived Attribute | Dashed / Dotted Oval |
+| Composite Attribute | Oval branching into sub-ovals |
+| Key / Single-Valued Attribute | Underlined name inside Oval |
+| Weak Entity | Double Rectangle |
+| Identifying / Weak Relationship | Double Diamond |
+| Total Participation | Double Line |
+
+## Case Study: University ER Diagram
+
+**Scenario:** In a university, a `Student` can enroll in one or more `Courses`. Each `Course` is taught by a single `Professor`, and to maintain instruction quality, a `Professor` handles only one `Course`.
+
+**5 Steps to Build Any ER Diagram:**
+
+1. **Identify Entities:** `STUDENT`, `COURSE`, `PROFESSOR`
+2. **Establish Relationships:** `STUDENT` — `ENROLLS` — `COURSE` — `HANDLED` — `PROFESSOR`
+3. **Determine Cardinality Ratios:** `STUDENT` (1) to `COURSE` (1..M), `COURSE` (1) to `PROFESSOR` (1)
+4. **Identify Attributes:** `Student_ID`, `StudentName`; `Course_ID`, `CourseName`; `Professor_ID`, `ProfessorName`
+5. **Classify Attribute Types:** Underline `Student_ID`, `Course_ID`, and `Professor_ID` as key attributes.
+
+<MermaidBlock
+  caption="University ER Diagram linking Student, Course, and Professor"
+  chart={`erDiagram
+  STUDENT ||--|{ COURSE : ENROLLS
+  COURSE ||--|| PROFESSOR : HANDLED
+  STUDENT {
+    int Student_ID PK
+    string StudentName
+  }
+  COURSE {
+    int Course_ID PK
+    string CourseName
+  }
+  PROFESSOR {
+    int Professor_ID PK
+    string ProfessorName
+  }`}
+/>

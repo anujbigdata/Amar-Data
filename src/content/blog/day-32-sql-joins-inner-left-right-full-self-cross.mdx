@@ -1,0 +1,156 @@
+---
+title: "Day 32: SQL Joins — INNER, LEFT, RIGHT, FULL OUTER, NATURAL, CROSS & SELF"
+description: "Combine multi-table datasets cleanly using all 7 SQL JOIN types with visual mental models, union-based FULL OUTER patterns, and duplicate-free SELF JOINs."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "joins", "inner-join", "left-join", "right-join", "self-join"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "10 min read"
+course: "sql-basics"
+moduleNumber: 6
+moduleTitle: "Subqueries & Multi-Table Joins"
+lessonNumber: 32
+---
+
+In a normalized relational database, data lives cleanly split across multiple tables — `employee` holds staff info (`Riya`, `Suresh`), while `department` holds team names (`HR`, `Operations`, `Logistics`). Whenever your dashboard asks for *"Employee name + Department name side by side"*, **`JOIN`** stitches those tables back together on the fly!
+
+---
+
+## 1. Visual Guide to All 7 SQL Join Types
+
+<MermaidBlock
+  chart={`flowchart LR
+    I["INNER JOIN: Intersection Only (Matched Both Sides)"]
+    L["LEFT JOIN: All Left + Matched Right (Riya & Suresh = NULL Dept)"]
+    R["RIGHT JOIN: Matched Left + All Right (Operations & Logistics = NULL Emp)"]
+    F["FULL OUTER: Union of Left + Right (All Emps + All Depts)"]
+    N["NATURAL JOIN: Auto-Matches Shared Column Names"]
+    C["CROSS JOIN: Cartesian Product (3 Colors x 3 Products = 9 Rows)"]
+    S["SELF JOIN: Table Joined to Itself (Teammates Sharing Same Manager)"]
+    style I fill:#6366f1,color:#fff
+    style L fill:#0891b2,color:#fff
+    style R fill:#0d9488,color:#fff
+    style S fill:#7c3aed,color:#fff`}
+  caption="Every JOIN answers a different business question about matching vs unmatched rows."
+/>
+
+<ConceptCards
+  title="All 7 Join Types Explained Simply"
+  subtitle="Click any join card to flip between real-life analogy and SQL pattern."
+  cards={[
+    {
+      term: "INNER JOIN & NATURAL JOIN",
+      badge: "Strict Matches Only",
+      summary: "INNER JOIN keeps only rows matching ON condition. NATURAL JOIN auto-links identically named columns and collapses the duplicate column.",
+      example: "FROM employee e1 INNER JOIN department d1 ON e1.department_id = d1.department_id"
+    },
+    {
+      term: "LEFT JOIN & RIGHT JOIN",
+      badge: "One-Side Preservation",
+      summary: "LEFT keeps all employees (even Riya/Suresh w/ NULL dept). RIGHT keeps all departments (even Operations/Logistics w/ 0 staff).",
+      example: "FROM employee e1 LEFT JOIN department d1 ON e1.department_id = d1.department_id"
+    },
+    {
+      term: "FULL OUTER JOIN (or UNION)",
+      badge: "Keep Everything",
+      summary: "Combines LEFT JOIN + RIGHT JOIN via UNION in MySQL (or FULL OUTER JOIN directly in SQLite 3.39+ / Postgres).",
+      example: "(LEFT JOIN query) UNION (RIGHT JOIN query)"
+    },
+    {
+      term: "CROSS JOIN & SELF JOIN",
+      badge: "Combos & Same-Table Links",
+      summary: "CROSS generates all Color x Product variants. SELF joins a table to itself (`T1` & `T2`) to compare peers.",
+      example: "WHERE T1.eid < T2.eid AND T1.mid = T2.mid  -- skips self & mirror duplicates!"
+    }
+  ]}
+/>
+
+---
+
+## 2. Walkthrough of Key Scenarios
+
+### Scenario A — Self Join: Teammates Under the Same Manager (`T1.eid < T2.eid`)
+Suppose `employee_manager` stores `(eid, name, mid)`. How do we list pairs of coworkers reporting to the same manager (`mid`) without printing `(Amit, Amit)` or repeating `(Bhavana, Amit)` after `(Amit, Bhavana)`?
+```sql
+SELECT T1.name AS e1, T2.name AS e2, T1.mid
+FROM employee_manager T1, employee_manager T2
+WHERE T1.eid < T2.eid
+  AND T1.mid = T2.mid;
+-- Returns cleanly: Amit & Bhavana (mid 4), Chetan & Farhan (mid 5)
+```
+
+### Scenario B — Cross Join Inventory Matrix (`colour` x `product`)
+Building every shirt catalog SKU across `['RED', 'GREEN', 'BLUE']` and `['CAP', 'SHIRT', 'PANT']`:
+```sql
+SELECT * FROM colour CROSS JOIN product;
+-- 3 x 3 = 9 combinations!
+```
+
+---
+
+## 3. Run All 7 SQL Join Types Live in Your Browser!
+
+We loaded the exact `employee`, `department`, `colour`, `product`, and `employee_manager` tables right below — watch **Riya & Suresh**, **Operations & Logistics**, **colour x product**, and **Amit & Bhavana** appear live!
+
+<SqlTryIt
+  title="Interactive Lab — INNER, LEFT, RIGHT, FULL OUTER, NATURAL, CROSS & SELF JOIN"
+  description="Test every join type from Day 32 live on realistic company, catalog, and manager hierarchy tables."
+  setupSql={`
+CREATE TABLE department (department_id INTEGER PRIMARY KEY, name TEXT);
+INSERT INTO department VALUES
+  (1,'HR'),(2,'MARKETING'),(3,'FINANCE'),(4,'IT'),(5,'OPERATIONS'),(6,'LOGISTICS');
+
+CREATE TABLE employee (e_id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT, department_id INTEGER);
+INSERT INTO employee VALUES
+  (1,'AMIT','GUPTA',1),(5,'ARJUN','KUMAR',1),
+  (2,'PRIYA','SHARMA',2),(6,'ANJALI','DESHPANDE',2),
+  (3,'RAHUL','SINGH',3),(7,'VIVEK','MALHOTRA',3),
+  (4,'MEERA','PATEL',4),(8,'RIYA','NAIR',NULL),(9,'SURESH','MENON',NULL);
+
+CREATE TABLE colour (id INTEGER PRIMARY KEY, colour TEXT);
+INSERT INTO colour VALUES (1,'RED'),(2,'GREEN'),(3,'BLUE');
+
+CREATE TABLE product (id INTEGER PRIMARY KEY, product TEXT);
+INSERT INTO product VALUES (1,'CAP'),(2,'SHIRT'),(3,'PANT');
+
+CREATE TABLE employee_manager (eid INTEGER PRIMARY KEY, name TEXT, mid INTEGER);
+INSERT INTO employee_manager VALUES
+  (1,'Amit',4),(2,'Bhavana',4),(3,'Chetan',5),(4,'Divya',6),(5,'Farhan',5);
+  `}
+  initialSql={`SELECT e1.e_id, e1.first_name, e1.last_name, d1.department_id, d1.name AS dept_name\nFROM employee e1\nINNER JOIN department d1\n  ON e1.department_id = d1.department_id;`}
+  presets={[
+    {
+      label: "LEFT JOIN (Keeps Riya & Suresh)",
+      sql: "SELECT e1.e_id, e1.first_name, e1.last_name, d1.name AS dept_name\nFROM employee e1\nLEFT JOIN department d1\n  ON e1.department_id = d1.department_id;",
+      note: "All 9 employees appear; unassigned Riya & Suresh show NULL for dept_name."
+    },
+    {
+      label: "RIGHT JOIN (Keeps Empty Depts)",
+      sql: "SELECT e1.e_id, e1.first_name, d1.department_id, d1.name AS dept_name\nFROM employee e1\nRIGHT JOIN department d1\n  ON e1.department_id = d1.department_id;",
+      note: "Operations (5) and Logistics (6) appear with NULL employee columns!"
+    },
+    {
+      label: "FULL OUTER via UNION (MySQL Pattern)",
+      sql: "SELECT e1.e_id, e1.first_name, d1.department_id, d1.name AS dept_name\nFROM employee e1 LEFT JOIN department d1 ON e1.department_id = d1.department_id\nUNION\nSELECT e1.e_id, e1.first_name, d1.department_id, d1.name AS dept_name\nFROM employee e1 RIGHT JOIN department d1 ON e1.department_id = d1.department_id;",
+      note: "Includes BOTH unassigned Riya/Suresh AND empty Operations/Logistics!"
+    },
+    {
+      label: "NATURAL JOIN & CROSS JOIN",
+      sql: "SELECT * FROM colour CROSS JOIN product;",
+      note: "Generates 3 x 3 = 9 catalog combinations. (Try: SELECT * FROM employee NATURAL JOIN department;)"
+    },
+    {
+      label: "SELF JOIN (Same Manager Pairs)",
+      sql: "SELECT T1.name AS emp_1, T2.name AS emp_2, T1.mid AS shared_mgr_id\nFROM employee_manager T1, employee_manager T2\nWHERE T1.eid < T2.eid AND T1.mid = T2.mid;",
+      note: "T1.eid < T2.eid cleanly outputs Amit & Bhavana without mirroring or self-pairing!"
+    }
+  ]}
+/>
+
+---
+
+## Congratulations on Completing Modules 1–6!
+
+- Use **`INNER JOIN`** when only matched records belong in the output.
+- Use **`LEFT` / `RIGHT` / `FULL OUTER`** whenever unmatched rows (new hires without departments, or empty departments) must still appear.
+- Prefer explicit **`ON` conditions** over `NATURAL JOIN` in production schemas, and remember **`T1.id < T2.id`** when finding unique `SELF JOIN` pairs!

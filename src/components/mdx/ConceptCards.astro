@@ -1,0 +1,12 @@
+---
+import ConceptFlipCards from './ConceptFlipCards';
+import type { FlipCardItem } from './ConceptFlipCards';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  cards: FlipCardItem[];
+}
+---
+
+<ConceptFlipCards client:load {...Astro.props} />

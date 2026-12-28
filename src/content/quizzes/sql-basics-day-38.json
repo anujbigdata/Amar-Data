@@ -1,0 +1,78 @@
+{
+  "title": "Day 38: Copying Tables & Data — SELECT INTO vs INSERT INTO SELECT",
+  "description": "Test table creation snapshots, WHERE 1=0 schema cloning, and appending rows with INSERT INTO SELECT.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 7,
+  "moduleTitle": "Advanced Querying — Sorting, Sets, Windows & Table Copying",
+  "lessonNumber": 38,
+  "lessonSlug": "day-38-copying-tables-select-into-insert-select",
+  "questions": [
+    {
+      "id": "d38-q1",
+      "question": "What is the key structural difference between `SELECT INTO` and `INSERT INTO ... SELECT`?",
+      "options": [
+        "`SELECT INTO` **creates a brand-new table**, while `INSERT INTO ... SELECT` copies rows into an **existing target table** (leaving current rows intact)",
+        "`SELECT INTO` only copies 1 column",
+        "`INSERT INTO ... SELECT` overwrites and deletes the target table first",
+        "They behave identically inside every DBMS"
+      ],
+      "correctIndex": 0,
+      "explanation": "Choose `SELECT INTO` (or `CREATE TABLE ... AS SELECT` in MySQL/PostgreSQL/SQLite) when creating a new table; use `INSERT INTO ... SELECT` when appending into a table that already exists."
+    },
+    {
+      "id": "d38-q2",
+      "question": "In SQL Server, what does `SELECT * INTO new_customers FROM customers WHERE 1 = 0;` create?",
+      "options": [
+        "A copy containing only row 1",
+        "A brand-new **empty table** matching `customers`'s columns and types with zero data rows",
+        "An error because `1 = 0` is invalid",
+        "A copy holding only Primary Keys"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because `WHERE 1 = 0` evaluates to FALSE for every row, zero rows are copied while the new table structure is still generated cleanly."
+    },
+    {
+      "id": "d38-q3",
+      "question": "When copying data via `SELECT * INTO backup_tbl FROM customers;`, which items are **NOT automatically transferred** to `backup_tbl`?",
+      "options": [
+        "Column names",
+        "Existing row data",
+        "Primary keys, indexes, and constraints like `NOT NULL`",
+        "Data values inside strings"
+      ],
+      "correctIndex": 2,
+      "explanation": "Quick table clones transfer column definitions and values only — indexes, Primary/Foreign keys, and check constraints must be added separately if needed."
+    },
+    {
+      "id": "d38-q4",
+      "question": "If you run `INSERT INTO customers (customer_name, city) SELECT supplier_name, city FROM suppliers;` and `customers` also has a `phone` column without a default, what goes into `phone` for the newly inserted rows?",
+      "options": [
+        "Empty string `''`",
+        "`NULL` (all omitted nullable columns fill with `NULL`)",
+        "The first customer's phone number repeated",
+        "SQL refuses the query even when column names are listed"
+      ],
+      "correctIndex": 1,
+      "explanation": "Whenever you specify column names after `INSERT INTO`, any nullable columns left out cleanly receive `NULL` (or their defined `DEFAULT`)."
+    },
+    {
+      "id": "d38-q5",
+      "question": "In **MySQL, PostgreSQL, and SQLite**, which syntax replaces SQL Server's `SELECT * INTO backup FROM customers;`?",
+      "options": [
+        "`COPY TABLE backup FROM customers;`",
+        "`CREATE TABLE backup AS SELECT * FROM customers;`",
+        "`CLONE INTO backup SELECT * FROM customers;`",
+        "`INSERT NEW backup FROM customers;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "MySQL, PostgreSQL, and SQLite use ANSI-style **`CREATE TABLE backup AS SELECT ...`** instead of `SELECT ... INTO`."
+    }
+  ]
+}

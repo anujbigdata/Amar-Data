@@ -1,0 +1,78 @@
+{
+  "title": "Day 37: Window Functions — OVER, PARTITION BY, RANK & LAG/LEAD",
+  "description": "Test OVER(), PARTITION BY, ROW_NUMBER vs RANK vs DENSE_RANK, running totals, and LAG/LEAD.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 7,
+  "moduleTitle": "Advanced Querying — Sorting, Sets, Windows & Table Copying",
+  "lessonNumber": 37,
+  "lessonSlug": "day-37-window-functions-over-rank-lag-lead",
+  "questions": [
+    {
+      "id": "d37-q1",
+      "question": "How does `AVG(runs) OVER (PARTITION BY team)` behave differently from `SELECT team, AVG(runs) ... GROUP BY team`?",
+      "options": [
+        "`OVER` deletes ties",
+        "`GROUP BY` collapses rows into 1 row per team, whereas `OVER (PARTITION BY team)` **keeps every original player row** and adds each team's average as a column",
+        "`OVER` cannot use `PARTITION BY` with `AVG`",
+        "`GROUP BY` keeps individual columns untouched"
+      ],
+      "correctIndex": 1,
+      "explanation": "Window functions never shrink row count. `PARTITION BY team` calculates an average per team partition while preserving every row intact."
+    },
+    {
+      "id": "d37-q2",
+      "question": "Given scores **`[100, 90, 90, 80]`** ordered descending, what rank does score **`80`** receive from `ROW_NUMBER()`, `RANK()`, and `DENSE_RANK()`?",
+      "options": [
+        "`ROW_NUMBER=4`, `RANK=3`, `DENSE_RANK=3`",
+        "`ROW_NUMBER=4`, **`RANK=4`** (skips 3!), and **`DENSE_RANK=3`** (no gap)",
+        "`ROW_NUMBER=3`, `RANK=3`, `DENSE_RANK=3`",
+        "All return `4`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Both `90`s tie at rank `2`. `RANK()` jumps to position `4` (`1, 2, 2, 4`), while `DENSE_RANK()` keeps sequential integers without gaps (`1, 2, 2, 3`). `ROW_NUMBER()` assigns unique `1, 2, 3, 4`."
+    },
+    {
+      "id": "d37-q3",
+      "question": "Which combination produces a **cumulative running total** of monthly UPI spend from January onward?",
+      "options": [
+        "`SUM(spend) GROUP BY month_name`",
+        "`SUM(spend) OVER (ORDER BY m_id)`",
+        "`LAG(spend) OVER (PARTITION BY m_id)`",
+        "`COUNT(spend) OVER ()`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Putting `ORDER BY` inside `SUM(...) OVER (ORDER BY ...)` tells SQL to accumulate rows one-by-one from the start of the partition up through the current row."
+    },
+    {
+      "id": "d37-q4",
+      "question": "Why does `LAG(spend) OVER (ORDER BY m_id)` return `NULL` on the very **first** row (`Jan`)?",
+      "options": [
+        "January is a holiday month",
+        "`LAG()` looks at the **previous** row before the current row, and row 1 has no preceding row — so it returns `NULL` (just like `LEAD()` returns `NULL` on the last row)",
+        "`LAG()` ignores integers",
+        "`ORDER BY` removes the first row"
+      ],
+      "correctIndex": 1,
+      "explanation": "`LAG()` peeks backwards one row and `LEAD()` peeks forwards one row. Boundaries with no neighbor cleanly yield `NULL`."
+    },
+    {
+      "id": "d37-q5",
+      "question": "How do you solve **'Find the top-scoring product in every category'** using a window function?",
+      "options": [
+        "Write `WHERE ROW_NUMBER() = 1` directly inside the main `SELECT`",
+        "Compute `ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC) AS rn` inside an inner subquery, then filter **`WHERE rn = 1`** in the outer query",
+        "Use `GROUP BY rn`",
+        "Use `LEAD(price) = 1`"
+      ],
+      "correctIndex": 1,
+      "explanation": "SQL evaluates `WHERE` before window functions (`OVER`). Wrapping the ranked query inside a subquery (`FROM (...) t WHERE rn = 1`) lets `WHERE` filter on the computed rank!"
+    }
+  ]
+}

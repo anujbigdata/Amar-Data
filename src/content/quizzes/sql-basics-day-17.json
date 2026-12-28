@@ -1,0 +1,78 @@
+{
+  "title": "Day 17: Mixed Operator Queries Lab — Mastering Complex Filters",
+  "description": "Combine comparison, arithmetic, LIKE, NOT LIKE, IN, BETWEEN, IS NOT NULL, and concatenation in realistic multi-rule HR queries.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 3,
+  "moduleTitle": "Filtering, Concatenation & Query Operators",
+  "lessonNumber": 17,
+  "lessonSlug": "day-17-combined-operator-queries-lab",
+  "questions": [
+    {
+      "id": "d17-q1",
+      "question": "In `WHERE salary > 60000 AND (first_name NOT LIKE '%n' OR first_name LIKE '%m')`, why are `tom`, `kelly`, `mike`, and `ram` all kept?",
+      "options": [
+        "`mike` doesn't end in `'n'`, and `tom`/`ram` satisfy `LIKE '%m'` while earning `> 60000`",
+        "`AND` ignores `NOT LIKE`",
+        "Only `first_name` starting with `t` is filtered",
+        "Salary threshold is checked after `SELECT` returns"
+      ],
+      "correctIndex": 0,
+      "explanation": "Look carefully at all 5 employees earning `> 60000`: `kelly` (`78k`, doesn't end in `'n'`), `tom` (`84.2k`, ends in `'m'`), `mike` (`98.2k`, doesn't end in `'n'`), `ram` (`64.2k`, ends in `'m'`), while `rohan` (`84.2k`) and `john` (`124.2k`) fail both sides of the `OR`!"
+    },
+    {
+      "id": "d17-q2",
+      "question": "Why would omitting parentheses in `WHERE salary > 60000 AND first_name NOT LIKE '%n' OR first_name LIKE '%m'` produce wrong results?",
+      "options": [
+        "SQL runs `AND` before `OR`, so anyone with `first_name LIKE '%m'` would sneak in even if their salary was `<= 60000`!",
+        "SQL refuses to parse `NOT LIKE` and `LIKE` together",
+        "`OR` always cancels `salary > 60000`",
+        "It sorts results backwards"
+      ],
+      "correctIndex": 0,
+      "explanation": "Because `AND` has higher precedence than `OR`, missing parentheses turns the filter into `(salary > 60000 AND NOT '%n') OR (first_name LIKE '%m')` — letting low-paid `%m` names bypass the salary check!"
+    },
+    {
+      "id": "d17-q3",
+      "question": "Which single employee matches `first_name NOT LIKE '%n' AND hire_date LIKE '2021%' AND dept_id BETWEEN 20 AND 70` on our 8-row `employee` table?",
+      "options": [
+        "`kelly` (`dept_id = 80`)",
+        "`mike` (`2021-06-30`, `dept_id = 50`)",
+        "`john` (`2021-02-09`, `dept_id = 20`)",
+        "`ram` (`2018-12-26`, `dept_id = 40`)"
+      ],
+      "correctIndex": 1,
+      "explanation": "`kelly` has `dept_id = 80` (above 70), `john` ends in `'n'`, `andy` has `dept_id = 80`, and `ram` was hired in 2018. Only `mike` satisfies all three constraints!"
+    },
+    {
+      "id": "d17-q4",
+      "question": "If you run `WHERE salary BETWEEN 40000 AND 90000 AND first_name LIKE 'r%n' AND email IS NOT NULL`, which employee passes every test?",
+      "options": [
+        "`ram` (`ramkumar`, hired 2018)",
+        "`rohan` (`rohansharma`, salary `84200`, `ro@gmail.com`)",
+        "`john` (`johnking`, salary `124200`)",
+        "`kelly` (`kellydavis`, salary `78000`)"
+      ],
+      "correctIndex": 1,
+      "explanation": "`first_name LIKE 'r%n'` means starts with `'r'` and ends with `'n'` — matching only `rohan` (`84200`, within 40k–90k, and non-null email)."
+    },
+    {
+      "id": "d17-q5",
+      "question": "In what logical order does the SQL engine evaluate these clauses during execution?",
+      "options": [
+        "`SELECT` -> `FROM` -> `WHERE` -> `LIMIT`",
+        "`FROM` -> `WHERE` -> `SELECT` -> `LIMIT`",
+        "`LIMIT` -> `WHERE` -> `SELECT` -> `FROM`",
+        "`WHERE` -> `SELECT` -> `FROM` -> `LIMIT`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Understanding SQL execution order explains everything: first pick the table (`FROM`), keep matching rows (`WHERE`), compute/format columns (`SELECT`), and finally slice the result (`LIMIT`/`OFFSET`)!"
+    }
+  ]
+}

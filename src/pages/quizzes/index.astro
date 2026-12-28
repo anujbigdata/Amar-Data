@@ -1,0 +1,157 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Navbar from '../../components/layout/Navbar.astro';
+import Footer from '../../components/layout/Footer.astro';
+import ProgressBar from '../../components/ui/ProgressBar';
+
+const allQuizzes = (await getCollection('quizzes')).filter(
+  (q) => !q.data.isPlaceholder
+);
+
+const sqlBasicsQuizzes = allQuizzes
+  .filter((q) => q.data.course === 'sql-basics')
+  .sort((a, b) => (a.data.lessonNumber ?? 999) - (b.data.lessonNumber ?? 999));
+
+const sqlBasicsProgressIds = sqlBasicsQuizzes.map((q) => `quizzes/${q.id}`);
+const totalSqlQuestions = sqlBasicsQuizzes.reduce(
+  (sum, q) => sum + q.data.questions.length,
+  0
+);
+const sqlModuleCount = new Set(
+  sqlBasicsQuizzes.map((q) => q.data.moduleNumber ?? 1)
+).size;
+const maxSqlDay =
+  sqlBasicsQuizzes.reduce(
+    (max, q) => Math.max(max, q.data.lessonNumber ?? 0),
+    0
+  ) || sqlBasicsQuizzes.length;
+
+const quizCollections = [
+  {
+    id: 'sql-basics',
+    badge: 'SQL BASICS',
+    title: 'SQL Basics Quizzes',
+    author: 'Anuj Singh',
+    modules: sqlModuleCount,
+    quizCount: sqlBasicsQuizzes.length,
+    questionCount: totalSqlQuestions,
+    dayRange: `Day 1 – Day ${maxSqlDay}`,
+    href: '/quizzes/sql-basics',
+    courseHref: '/courses/sql-basics',
+    description:
+      'Day-wise 5-question interactive quizzes paired with Modules 1–9 of the SQL Basics course—with instant Right Answer reveals and topic explanations.',
+  },
+];
+---
+
+<BaseLayout
+  title="Quizzes — Amar Data"
+  description="Browse interactive quiz collections on Amar Data. Open SQL Basics Quizzes to practice Day 1 through Day 50 module-wise."
+>
+  <Navbar />
+
+  <main class="flex-1 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 space-y-10">
+    <!-- Quizzes Directory Banner -->
+    <section class="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-zinc-800 dark:bg-[#111114]">
+      <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/15 via-cyan-500/5 to-transparent" />
+      <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="min-w-0 space-y-3 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 font-mono font-bold text-indigo-600 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300">
+              QUIZZES DIRECTORY
+            </span>
+            <span class="font-mono text-zinc-500 dark:text-zinc-400">
+              {quizCollections.length} Active Quiz Collection
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
+            Interactive Course Quizzes
+          </h1>
+
+          <p class="text-sm sm:text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
+            Select a quiz collection below to explore module-wise assessments, keyboard shortcuts, streaks, and instant Right Answer explanations.
+          </p>
+        </div>
+
+        <div class="shrink-0">
+          <a
+            href="/quizzes/sql-basics"
+            class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 hover:brightness-110"
+          >
+            Open SQL Basics Quizzes &rarr;
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz Collection Cards Grid (Only Top-Level Cards — Click to Expand Inside) -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-50">
+          Available Quiz Collections
+        </h2>
+        <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          Click a collection to open its day-wise quizzes
+        </span>
+      </div>
+
+      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {quizCollections.map((col) => (
+          <div class="group flex flex-col justify-between rounded-2xl border border-indigo-500/30 bg-white p-6 transition hover:-translate-y-0.5 hover:border-indigo-500 hover:shadow-xl hover:shadow-indigo-500/10 dark:border-cyan-500/25 dark:bg-[#111114] dark:hover:border-cyan-400">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="rounded-md bg-indigo-500/10 px-2.5 py-1 font-mono text-xs font-bold text-indigo-600 dark:bg-cyan-500/15 dark:text-cyan-300">
+                  {col.badge}
+                </span>
+                <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                  {col.dayRange}
+                </span>
+              </div>
+
+              <a href={col.href} class="block">
+                <h3 class="text-xl font-extrabold text-zinc-900 transition group-hover:text-indigo-600 dark:text-zinc-50 dark:group-hover:text-cyan-300">
+                  {col.title}
+                </h3>
+              </a>
+
+              <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                By {col.author} &bull; {col.modules} Modules &bull; {col.quizCount} Quizzes &bull; {col.questionCount} Qs
+              </p>
+
+              <p class="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {col.description}
+              </p>
+            </div>
+
+            <div class="mt-6 space-y-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+              <ProgressBar
+                client:load
+                challengeIds={sqlBasicsProgressIds}
+                label="Quiz Completion"
+              />
+
+              <div class="flex items-center justify-between gap-3">
+                <a
+                  href={col.courseHref}
+                  class="text-xs font-semibold text-zinc-600 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-cyan-300"
+                >
+                  Open Course &rarr;
+                </a>
+                <a
+                  href={col.href}
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-110"
+                >
+                  Open Quizzes &rarr;
+                </a>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>

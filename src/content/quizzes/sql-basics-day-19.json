@@ -1,0 +1,78 @@
+{
+  "title": "Day 19: Cleaning Dirty Text with TRIM() and REPLACE()",
+  "description": "Strip accidental leading/trailing spaces and characters with TRIM, LTRIM, and RTRIM, and fix typos or reformat phone numbers cleanly using REPLACE.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 19,
+  "lessonSlug": "day-19-string-cleaning-trim-replace",
+  "questions": [
+    {
+      "id": "d19-q1",
+      "question": "What does `SELECT TRIM('  kelly  ');` remove by default when no `LEADING`, `TRAILING`, or `BOTH` option is specified?",
+      "options": [
+        "Only spaces inside the middle of the string",
+        "Leading spaces only",
+        "**Both** leading and trailing whitespace characters from the start and end",
+        "Only the first space"
+      ],
+      "correctIndex": 2,
+      "explanation": "`TRIM(str)` defaults to removing whitespace from **both** ends (`BOTH ' '`). Spaces inside a multi-word string like `'kelly davis'` are never touched."
+    },
+    {
+      "id": "d19-q2",
+      "question": "In MySQL, what does `SELECT TRIM(LEADING 'D' FROM 'DAVID');` return?",
+      "options": [
+        "`'DAVI'`",
+        "`'AVI'`",
+        "`'AVID'`",
+        "`'DAVID'`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`LEADING 'D'` removes `'D'` only from the **front** of `'DAVID'`, leaving the trailing `'D'` untouched -> `'AVID'`."
+    },
+    {
+      "id": "d19-q3",
+      "question": "If your database has accidental spaces saved inside names (`' kelly '`), which DML command permanently cleans the table?",
+      "options": [
+        "`SELECT TRIM(first_name) FROM employee;`",
+        "`UPDATE employee SET first_name = TRIM(first_name);`",
+        "`ALTER TABLE employee TRIM first_name;`",
+        "`REPLACE(first_name, TRIM, '');`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`SELECT` only cleans the temporary display output. Running `UPDATE employee SET first_name = TRIM(first_name);` writes the trimmed strings back into the table permanently."
+    },
+    {
+      "id": "d19-q4",
+      "question": "What does `SELECT REPLACE('JACK AND JUE', 'J', 'BL');` evaluate to?",
+      "options": [
+        "`'BLACK AND BLUE'`",
+        "`'HACK AND HILL'`",
+        "`'BLACK AND JUE'`",
+        "`'JACK AND BLUE'`"
+      ],
+      "correctIndex": 0,
+      "explanation": "`REPLACE()` substitutes **every** matching occurrence of `'J'` across the string (`JACK` -> `BLACK`, `JUE` -> `BLUE`), giving `'BLACK AND BLUE'`."
+    },
+    {
+      "id": "d19-q5",
+      "question": "How do nested calls `REPLACE(REPLACE('(987)6783457', '(', ''), ')', '')` clean phone numbers?",
+      "options": [
+        "It replaces `'('` with `')'`",
+        "Inner `REPLACE` strips `'('`, turning the string into `'987)6783457'`, and outer `REPLACE` strips `')'`, yielding `'9876783457'`",
+        "It throws an error because two `REPLACE` calls cannot nest",
+        "It trims spaces around the digits"
+      ],
+      "correctIndex": 1,
+      "explanation": "Databases evaluate nested functions from the **inside out**: inner `REPLACE` deletes `'('` (replacing with empty string `''`), and outer `REPLACE` deletes `')'` from that result!"
+    }
+  ]
+}

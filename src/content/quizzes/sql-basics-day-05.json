@@ -1,0 +1,78 @@
+{
+  "title": "Day 5: SQL vs MySQL, SQL Sub-Languages (DDL/DML/DCL/TCL/DQL) & Server Basics",
+  "description": "Distinguish SQL from MySQL, classify all 13 commands across the 5 SQL sub-languages, connect to MySQL CLI, and manage databases.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 2,
+  "moduleTitle": "SQL Building Blocks, Keys & Table Operations",
+  "lessonNumber": 5,
+  "lessonSlug": "day-05-sql-vs-mysql-languages-commands",
+  "questions": [
+    {
+      "id": "d5-q1",
+      "question": "What is the key difference between SQL and MySQL?",
+      "options": [
+        "SQL is a database server while MySQL is a programming language",
+        "SQL is the query language; MySQL is an RDBMS software that uses SQL",
+        "MySQL works without tables while SQL requires tables",
+        "There is no difference; they are identical terms"
+      ],
+      "correctIndex": 1,
+      "explanation": "SQL (Structured Query Language) is the language used to communicate with relational databases, whereas MySQL is an RDBMS software system that stores, retrieves, modifies, and administers data using SQL."
+    },
+    {
+      "id": "d5-q2",
+      "question": "Which 4 commands belong to DDL (Data Definition Language)?",
+      "options": [
+        "INSERT, UPDATE, DELETE, SELECT",
+        "GRANT, REVOKE, COMMIT, ROLLBACK",
+        "CREATE, DROP, ALTER, TRUNCATE",
+        "USE, SHOW, DESCRIBE, SAVEPOINT"
+      ],
+      "correctIndex": 2,
+      "explanation": "DDL (Data Definition Language) defines and modifies the structure of database objects. Its four commands are CREATE, DROP, ALTER, and TRUNCATE."
+    },
+    {
+      "id": "d5-q3",
+      "question": "Given the STUDENT table (John: 72, Mike: 68, Kate: 86, Andy: 94), what does `SELECT * FROM student WHERE grade > 70;` return?",
+      "options": [
+        "Only Mike (68)",
+        "John (72), Kate (86), and Andy (94)",
+        "All 4 students including Mike",
+        "Only Andy (94)"
+      ],
+      "correctIndex": 1,
+      "explanation": "The WHERE condition `grade > 70` filters out Mike (68) and returns a result table containing John (72), Kate (86), and Andy (94)."
+    },
+    {
+      "id": "d5-q4",
+      "question": "Which SQL sub-language manages user access privileges using `GRANT` and `REVOKE`?",
+      "options": [
+        "DML (Data Manipulation Language)",
+        "TCL (Transaction Control Language)",
+        "DCL (Data Control Language)",
+        "DQL (Data Query Language)"
+      ],
+      "correctIndex": 2,
+      "explanation": "DCL (Data Control Language) controls database security, rights, and permissions via `GRANT` (give privileges) and `REVOKE` (withdraw privileges). TCL handles transactions (`COMMIT`, `ROLLBACK`, `SAVEPOINT`)."
+    },
+    {
+      "id": "d5-q5",
+      "question": "After running `CREATE DATABASE university; USE university;`, what does `SHOW TABLES;` output before any table is created?",
+      "options": [
+        "Error 1049: Unknown database",
+        "Empty set",
+        "A default `students` table",
+        "NULL"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because the newly created database has no tables yet, `SHOW TABLES;` outputs `Empty set`. Error 1049 (`Unknown database`) occurs if you try to `USE` a database after dropping it with `DROP DATABASE`."
+    }
+  ]
+}

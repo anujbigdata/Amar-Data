@@ -1,0 +1,78 @@
+{
+  "title": "Day 30: HackerRank SQL Lab — Sorting, Aggregates & Type of Triangle",
+  "description": "Solve 11 classic HackerRank SQL challenges covering ORDER BY RIGHT(), shortest/longest city lengths, CITY population math, STATION latitude stats, and Type of Triangle.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 5,
+  "moduleTitle": "Grouping, Having & Analytical Query Clauses",
+  "lessonNumber": 30,
+  "lessonSlug": "day-30-hackerrank-sorting-aggregates-triangle",
+  "questions": [
+    {
+      "id": "d30-q1",
+      "question": "In **Higher Than 75 Marks** (`Students`), how does `ORDER BY RIGHT(Name, 3), ID ASC;` sort ties like `Bobby` and `Robby`?",
+      "options": [
+        "By highest `Marks` first",
+        "Primary sort alphabetically by the **last 3 characters** (`'bby'`), then tie-breaks matching suffixes by ascending `ID`",
+        "Reverses names before sorting",
+        "Ignores `ID` completely"
+      ],
+      "correctIndex": 1,
+      "explanation": "Multi-column `ORDER BY a, b` sorts by `a` first (`RIGHT(Name, 3)`), and whenever two rows tie on `'bby'`, SQL uses the secondary sort key (`ID ASC`) to break ties."
+    },
+    {
+      "id": "d30-q2",
+      "question": "Why can HackerRank's **Weather Observation Station 5** ('shortest and longest CITY name, alphabetically first on ties') be solved cleanly with two separate `LIMIT 1` queries?",
+      "options": [
+        "Because each query asks for one extreme (`ORDER BY LENGTH(CITY), CITY ASC LIMIT 1` and `ORDER BY LENGTH(CITY) DESC, CITY ASC LIMIT 1`), outputting two clean rows",
+        "SQL does not allow `LENGTH()` inside `SELECT`",
+        "Two queries automatically merge into a join",
+        "`LIMIT 2` prints longest twice"
+      ],
+      "correctIndex": 0,
+      "explanation": "Watch the subtle tie-break detail: HackerRank wants alphabetical order *ascending* (`CITY ASC`) when two cities tie in length — so the longest-city query should use `ORDER BY LENGTH(CITY) DESC, CITY ASC LIMIT 1`!"
+    },
+    {
+      "id": "d30-q3",
+      "question": "Look carefully at **Average Population** ('average population rounded **down** to the nearest integer'): why is `FLOOR(AVG(POPULATION))` safer than `ROUND(AVG(POPULATION))`?",
+      "options": [
+        "`ROUND(100.8)` rounds **up** to `101`, whereas `FLOOR(100.8)` strictly rounds **down** to `100` as the problem asks!",
+        "`ROUND()` crashes on `AVG()`",
+        "`FLOOR()` multiplies decimals by 10",
+        "`AVG()` already drops decimals automatically"
+      ],
+      "correctIndex": 0,
+      "explanation": "Even though `ROUND()` happened to pass one HackerRank dataset if decimals were `< .5`, `FLOOR(AVG(POPULATION))` guarantees strict **round down** behavior on every dataset (`100.9 -> 100`)."
+    },
+    {
+      "id": "d30-q4",
+      "question": "In **Weather Observation Station 15** ('LONG_W for the largest LAT_N < 137.2345'), why do we pair `WHERE LAT_N < 137.2345` with `ORDER BY LAT_N DESC LIMIT 1` instead of writing `SELECT ROUND(LONG_W, 4), MAX(LAT_N)`?",
+      "options": [
+        "Without `GROUP BY`, pairing non-aggregated `LONG_W` with `MAX(LAT_N)` can grab an arbitrary `LONG_W` row instead of the exact row owning the maximum `LAT_N`!",
+        "`MAX()` cannot inspect floating-point latitudes",
+        "`ORDER BY` works only on `LONG_W`",
+        "`ROUND(LONG_W, 4)` rounds latitudes down to zero"
+      ],
+      "correctIndex": 0,
+      "explanation": "Ordering matching rows descending by `LAT_N` (`ORDER BY LAT_N DESC LIMIT 1`) guarantees we stay on the exact row containing the largest `LAT_N < 137.2345` and read that row's matching `LONG_W`!"
+    },
+    {
+      "id": "d30-q5",
+      "question": "In **Type of Triangle**, why MUST we verify `A + B > C AND A + C > B AND B + C > A` (not just `A + B > C`) AND test `Equilateral` before `Isosceles`?",
+      "options": [
+        "Testing all 3 side pairs catches invalid triangles no matter which side is longest (e.g., `(30, 13, 14)`), and testing `Equilateral` before `Isosceles` prevents `(20, 20, 20)` from falsely matching `'Isosceles'` first!",
+        "`CASE` evaluates bottom-to-top",
+        "Equilateral triangles satisfy `A != B`",
+        "`A + B > C` rejects equilateral triangles"
+      ],
+      "correctIndex": 0,
+      "explanation": "`CASE` returns on the **very first** `WHEN` branch that matches! Since `(20, 20, 20)` also satisfies `A = B`, placing `Isosceles` above `Equilateral` would mislabel it — and checking all 3 triangle inequalities avoids relying on `C` always being the longest side."
+    }
+  ]
+}

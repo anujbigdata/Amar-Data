@@ -1,0 +1,78 @@
+{
+  "title": "Day 41: Speeding Up Searches with SQL Indexes",
+  "description": "Test non-unique, composite, and unique indexes, write-speed trade-offs, and cross-DB DROP INDEX syntax.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 8,
+  "moduleTitle": "Database Administration, Constraints, Indexing & Security",
+  "lessonNumber": 41,
+  "lessonSlug": "day-41-sql-indexes-performance",
+  "questions": [
+    {
+      "id": "d41-q1",
+      "question": "Why should you NOT add a database index onto every single column in a write-heavy table?",
+      "options": [
+        "Users cannot query indexed columns in `SELECT`",
+        "Every `INSERT`, `UPDATE`, and `DELETE` must also update all indexes on that table, slowing down data writes",
+        "Databases limit tables to 1 index max",
+        "Indexes prevent using `WHERE` clauses"
+      ],
+      "correctIndex": 1,
+      "explanation": "Indexes accelerate reads (`SELECT`), at the cost of extra disk space and slower writes because the DBMS updates every affected index whenever rows change."
+    },
+    {
+      "id": "d41-q2",
+      "question": "What is the difference between `CREATE INDEX` and `CREATE UNIQUE INDEX`?",
+      "options": [
+        "`CREATE INDEX` forbids duplicates; `CREATE UNIQUE INDEX` allows duplicates",
+        "`CREATE INDEX` allows duplicate values (like `LastName`), while `CREATE UNIQUE INDEX` blocks duplicate values in the indexed column(s)",
+        "`CREATE UNIQUE INDEX` sorts rows alphabetically inside storage",
+        "Only `CREATE INDEX` works inside `WHERE`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`CREATE UNIQUE INDEX` builds a fast search structure AND guarantees uniqueness—failing any write that attempts to store a duplicate key."
+    },
+    {
+      "id": "d41-q3",
+      "question": "How do you create a **composite index** spanning both `LastName` and `FirstName` on `Persons`?",
+      "options": [
+        "`CREATE INDEX idx ON Persons (LastName) + (FirstName);`",
+        "`CREATE INDEX idx_lname_fname ON Persons (LastName, FirstName);`",
+        "`ALTER Persons ADD INDEX LastName AND FirstName;`",
+        "`CREATE COMPOSITE Persons (LastName, FirstName);`"
+      ],
+      "correctIndex": 1,
+      "explanation": "List multiple column names separated by commas inside parentheses after the table name: `ON table_name (col1, col2)`."
+    },
+    {
+      "id": "d41-q4",
+      "question": "Which command removes an index named `idx_city` in **MySQL** vs **SQL Server**?",
+      "options": [
+        "MySQL: `DROP INDEX idx_city;` | SQL Server: `REMOVE idx_city;`",
+        "MySQL: `ALTER TABLE customers DROP INDEX idx_city;` | SQL Server: `DROP INDEX customers.idx_city;`",
+        "Both use `DELETE INDEX idx_city;`",
+        "MySQL uses `DROP INDEX customers.idx_city;`"
+      ],
+      "correctIndex": 1,
+      "explanation": "MySQL drops indexes via **`ALTER TABLE table_name DROP INDEX index_name;`**, whereas SQL Server uses **`DROP INDEX table_name.index_name;`**."
+    },
+    {
+      "id": "d41-q5",
+      "question": "In SQLite's `EXPLAIN QUERY PLAN`, switching from `SCAN customers` to `SEARCH customers USING INDEX idx_city` confirms what?",
+      "options": [
+        "All rows were deleted before reading",
+        "The engine used our B-Tree index to jump straight to matching rows instead of scanning the entire table row by row",
+        "The table was converted into a `VIEW`",
+        "Duplicate rows were hidden silently"
+      ],
+      "correctIndex": 1,
+      "explanation": "`SCAN` means inspecting every row in the table; `SEARCH ... USING INDEX` proves the query planner leveraged the index for fast lookup!"
+    }
+  ]
+}

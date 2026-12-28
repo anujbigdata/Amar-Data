@@ -1,0 +1,78 @@
+{
+  "title": "Day 10: UPDATE, DELETE, ALTER & Comparing DELETE vs TRUNCATE vs DROP",
+  "description": "Modify single or multiple columns with UPDATE, remove rows safely with DELETE, drop columns with ALTER TABLE, and understand DELETE vs TRUNCATE vs DROP.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 2,
+  "moduleTitle": "SQL Building Blocks, Keys & Table Operations",
+  "lessonNumber": 10,
+  "lessonSlug": "day-10-update-delete-truncate-drop",
+  "questions": [
+    {
+      "id": "d10-q1",
+      "question": "In `UPDATE student SET name = 'Alex', age = 23 WHERE s_id = 3;`, how many columns are updated for student `s_id = 3`?",
+      "options": [
+        "Only `name`",
+        "Both `name` and `age` in the same statement",
+        "All rows in the table",
+        "None; SQL cannot update two columns at once"
+      ],
+      "correctIndex": 1,
+      "explanation": "You can update multiple columns in a single `UPDATE` command by separating each `column = value` assignment with commas after `SET`, while `WHERE s_id = 3` restricts the change to that student's row."
+    },
+    {
+      "id": "d10-q2",
+      "question": "On a table where student 3 is `'Alex'` with `age = 23`, what happens when you run `DELETE FROM student WHERE s_id = 3 AND age = 22;`?",
+      "options": [
+        "Alex is deleted anyway",
+        "0 rows are affected because no row matches both `s_id = 3` AND `age = 22`",
+        "All rows with `age = 23` are deleted",
+        "The `age` column is dropped"
+      ],
+      "correctIndex": 1,
+      "explanation": "With `AND`, **both** conditions must evaluate to true for a row to be deleted. Since student 3 has `age = 23` (not `22`), zero rows match and the table stays unchanged."
+    },
+    {
+      "id": "d10-q3",
+      "question": "If you want to erase ONLY Mike's `age` value (`s_id = 2`) while keeping Mike's row in the table, which statement should you run?",
+      "options": [
+        "`DELETE FROM student WHERE s_id = 2;`",
+        "`ALTER TABLE student DROP age;`",
+        "`UPDATE student SET age = NULL WHERE s_id = 2;`",
+        "`TRUNCATE TABLE student;`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`DELETE` removes the entire row and `ALTER TABLE ... DROP` removes the column for everyone. To clear a single cell inside one row, use `UPDATE student SET age = NULL WHERE s_id = 2;`."
+    },
+    {
+      "id": "d10-q4",
+      "question": "Why is `TRUNCATE TABLE` generally faster than `DELETE FROM table_name;` when clearing all rows?",
+      "options": [
+        "`TRUNCATE` deletes only the first row",
+        "`TRUNCATE` is a DDL operation that locks/deallocates the table data without scanning and logging every individual row",
+        "`DELETE` removes the table structure too",
+        "`TRUNCATE` uses a `WHERE` clause to skip rows"
+      ],
+      "correctIndex": 1,
+      "explanation": "`DELETE` is a DML command that scans and logs row-by-row (and supports `WHERE`). `TRUNCATE TABLE` is a DDL command that removes all rows at once without a `WHERE` clause, using far less transaction log space while keeping the table structure."
+    },
+    {
+      "id": "d10-q5",
+      "question": "Which command permanently removes BOTH all stored rows AND the table structure itself from the database?",
+      "options": [
+        "`DELETE FROM table_name;`",
+        "`TRUNCATE TABLE table_name;`",
+        "`DROP TABLE table_name;`",
+        "`UPDATE table_name SET col = NULL;`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`DELETE` and `TRUNCATE` remove rows while leaving the empty table schema intact. `DROP TABLE` deletes the entire table structure along with all of its data."
+    }
+  ]
+}

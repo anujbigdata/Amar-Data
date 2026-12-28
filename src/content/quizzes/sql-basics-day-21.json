@@ -1,0 +1,78 @@
+{
+  "title": "Day 21: LOCATE(), REVERSE() & REPEAT() Functions",
+  "description": "Search substrings from any starting index with LOCATE(), flip strings for palindrome checks with REVERSE(), and generate repeating patterns using REPEAT().",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 21,
+  "lessonSlug": "day-21-locate-reverse-repeat-functions",
+  "questions": [
+    {
+      "id": "d21-q1",
+      "question": "How does `LOCATE('n', first_name)` differ from `INSTR(first_name, 'n')` in parameter order and features?",
+      "options": [
+        "`LOCATE` takes the **substring first** (`needle, haystack`), whereas `INSTR` takes the full string first — plus `LOCATE` accepts an optional 3rd `start` position",
+        "`LOCATE` returns rows while `INSTR` modifies data",
+        "`LOCATE` is strictly case-sensitive while `INSTR` is not",
+        "`LOCATE` returns `-1` when not found"
+      ],
+      "correctIndex": 0,
+      "explanation": "Notice the parameter flip: `INSTR(haystack, needle)` vs `LOCATE(needle, haystack, [start])`. Furthermore, `LOCATE` lets you begin searching past the beginning using a 1-based `start` index!"
+    },
+    {
+      "id": "d21-q2",
+      "question": "For `'andy'` and `'anjel'`, what does `SELECT LOCATE('n', first_name, 3) FROM employee;` return?",
+      "options": [
+        "`2` for both",
+        "`0` for both, because `'n'` sits at position `2` and the search starts at position `3`",
+        "`3` for both",
+        "`NULL`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`'n'` appears at position `2` in `'andy'` and `'anjel'`. Telling `LOCATE` to start scanning at position `3` skips position `2`, finds no later `'n'`, and returns **`0`** (not found)."
+    },
+    {
+      "id": "d21-q3",
+      "question": "When searching `'radar'` with `WHERE REVERSE(first_name) = first_name`, what is SQL testing?",
+      "options": [
+        "Whether the string starts with `'r'`",
+        "Whether the string is a **palindrome** (reads identically forwards and backwards)",
+        "Whether the length is odd",
+        "Whether the string contains repeating letters"
+      ],
+      "correctIndex": 1,
+      "explanation": "`REVERSE('radar')` is `'radar'`. Comparing `REVERSE(word) = word` instantly identifies palindromes like `'naman'`, `'level'`, or `'madam'`, whereas `!=` finds non-palindromes."
+    },
+    {
+      "id": "d21-q4",
+      "question": "What does `SELECT REPEAT('***_***', 3) AS rp;` output?",
+      "options": [
+        "`'***_***3'`",
+        "`'***_******_******_***'`",
+        "`'********'`",
+        "`'*** _ ***'`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`REPEAT(str, count)` glues `count` copies back-to-back without adding separators. Three copies of `'***_***'` become `'***_******_******_***'`."
+    },
+    {
+      "id": "d21-q5",
+      "question": "In `LOCATE(substring, string, start)`, what is the default value of `start` when you omit the 3rd argument?",
+      "options": [
+        "`0`",
+        "`1` (1-based start of the string)",
+        "`-1`",
+        "`LENGTH(string)`"
+      ],
+      "correctIndex": 1,
+      "explanation": "SQL strings start at position **`1`** by default. Returning `0` means 'not found', so a successful search starts at position `1` or greater."
+    }
+  ]
+}

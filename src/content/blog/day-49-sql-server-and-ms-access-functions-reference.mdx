@@ -1,0 +1,111 @@
+---
+title: "Day 49: SQL Server (T-SQL) & MS Access Functions — Enterprise Analytics & Migration"
+description: "Learn W3Schools' full SQL Server (CHARINDEX, PATINDEX, STUFF, QUOTENAME, TRANSLATE, DATALENGTH, DATEFROMPARTS, DATEPART, DATENAME, IIF) and MS Access function references with clean cross-engine translations."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "sql-server", "t-sql", "ms-access", "stuff", "charindex", "sql-references"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "9 min read"
+course: "sql-basics"
+moduleNumber: 9
+moduleTitle: "SQL Syntax Polish & Complete Dialect References"
+lessonNumber: 49
+---
+
+In corporate Indian IT, banking, and enterprise analytics teams, databases often live in **Microsoft SQL Server (Azure SQL / T-SQL)** or legacy department **MS Access** workbooks being migrated to modern cloud warehouses.
+
+When you open an existing T-SQL or Access query and see `STUFF()`, `CHARINDEX()`, `DATENAME()`, `InStrRev()`, or `DateSerial()`, you should recognize every single one immediately!
+
+---
+
+## 1. Microsoft SQL Server (T-SQL) Functions Reference
+
+### A. T-SQL String Helpers (Masking, Lengths & Patterns)
+
+| T-SQL Function | Syntax & Example | What It Does |
+| --- | --- | --- |
+| **`CHARINDEX()`** | `CHARINDEX('a', 'Mumbai Data')` | Returns `1`-based start index (`8`) — SQL Server's equivalent of MySQL `INSTR()` |
+| **`PATINDEX()`** | `PATINDEX('%[0-9]%', 'Flat 4B')` | Searches using **wildcard patterns** (`%`, `_`, `[0-9]`) instead of fixed text! |
+| **`STUFF()`** | `STUFF('9876543210', 1, 6, 'XXXXXX')` | Deletes `6` chars from pos `1` and inserts `'XXXXXX'` → **`'XXXXXX3210'`** (gold standard for OTP/phone/Aadhaar masking!) |
+| **`QUOTENAME()`** | `QUOTENAME('Order Date')` | Wraps identifier cleanly in brackets → `'[Order Date]'` to prevent dynamic SQL injection |
+| **`TRANSLATE()`** | `TRANSLATE('(98)-765', '()-', '   ')` | Character-by-character replacement in one step |
+| **`REPLICATE()`** | `REPLICATE('*', 5)` | Repeats text `5` times (`'*****'`) — SQL Server's `REPEAT()` |
+| **`LEN()` vs `DATALENGTH()`** | `LEN('Hi  ')` = `2` vs `DATALENGTH(N'Hi  ')` = `8` | `LEN()` strips trailing spaces and counts characters; `DATALENGTH()` counts exact raw bytes including trailing spaces (`2B`/char for `N'...'` Unicode)! |
+| **`UNICODE()` / `NCHAR()` / `DIFFERENCE()`** | `DIFFERENCE('Juice', 'Jucy')` | `DIFFERENCE()` compares two Soundex codes (`0` = no match, `4` = near-identical pronunciation!) |
+
+### B. T-SQL Math, Dates & Decision Helpers
+
+- **Math:** `SQUARE(9)` → `81`, `CEILING()`, `PI()`, `ROUND()`, `RAND()`.
+- **Current Time:** `GETDATE()` (3.33ms `datetime`), **`SYSDATETIME()`** (`datetime2` high precision), **`GETUTCDATE()`** (UTC timestamp).
+- **Date Manipulation & Parts:**
+  - `DATEADD(month, 3, '2026-08-15')` → shifts date by interval
+  - `DATEDIFF(day, '2026-08-01', '2026-08-15')` → `14`
+  - `DATEFROMPARTS(2026, 8, 15)` → builds valid `DATE` from integer year, month, day
+  - **`DATEPART(weekday, dt)`** returns an **integer**, whereas **`DATENAME(weekday, dt)`** returns a **word** (like `'Saturday'`)!
+  - `ISDATE('2026-02-30')` → `0` (invalid date check before casting!)
+- **Inline Conditions & Types:** **`IIF(marks >= 35, 'Pass', 'Fail')`** (also supported in SQLite `3.32+`!), `ISNUMERIC('4567')` → `1`, `CAST()`, `CONVERT()`, `COALESCE()`, `ISNULL()`, `USER_NAME()`, `SESSIONPROPERTY()`.
+
+---
+
+## 2. MS Access Functions Reference & Modern SQL Translation
+
+Old Excel/Access reporting scripts rely on VBA-style function names. Here is how they work AND what to rewrite them to when migrating to PostgreSQL, MySQL, or SQL Server:
+
+| MS Access Function | Access Meaning & Example | Modern SQL (MySQL / Postgres / SQLite) Equivalent |
+| --- | --- | --- |
+| `Mid(str, start, len)` | Substring starting at 1-based position | `SUBSTRING(str, start, len)` / `SUBSTR()` |
+| `InStr()` / **`InstrRev()`** | Search from left / search from **end** (`InstrRev("a.b.c", ".")`) | `INSTR()` / `POSITION()` (`REVERSE` + `INSTR` from right) |
+| **`Concat with &`** | `'Shri ' & LastName` | `CONCAT('Shri ', last_name)` or `||` |
+| `Format(val, 'Currency')` | Formats numbers or dates (`#.##`, `'yyyy-mm'`) | `FORMAT()` (MySQL/SQL Server) or `TO_CHAR()` (Postgres) |
+| `StrComp(a, b)` / `StrConv(s, 1)` | Returns `-1/0/1` compare / converts case (`1`=UPPER) | `CASE` / `UPPER()` / `LOWER()` |
+| `Space(n)` / `Str(num)` / `Val('560001-BLR')` | Generates `n` spaces / converts string / reads leading digits (`560001`) | `REPEAT(' ', n)` / `CAST(... AS CHAR)` |
+| **`Fix(-7.8)` vs `Int(-7.8)`** | `Fix(-7.8)` = **`-7`** (truncates toward 0); `Int(-7.8)` = **`-8`** (floor toward $-\infty$) | `TRUNCATE(-7.8, 0)` vs `FLOOR(-7.8)` |
+| **`DateSerial(y,m,d)` / `TimeSerial(h,m,s)`** | Builds dates/times from integers | `DATEFROMPARTS()` (T-SQL) / `MAKEDATE()` (MySQL) |
+| `MonthName(3)` / `WeekdayName(3)` | Returns `'March'` / weekday string | `DATENAME()` (T-SQL) / `MONTHNAME()` (MySQL) |
+| `IsNull(x)` / `IsNumeric(x)` / `IsDate(x)` / `Environ()` | Checks null/number/date or OS environment variable | `x IS NULL` / `TRY_CAST()` / app config |
+
+---
+
+## 3. Run Phone Masking, `IIF()` & `Fix` vs `Int` Logic Live!
+
+SQLite `3.54` in our browser lab natively supports T-SQL's **`IIF()`** alongside string slicing to test `STUFF()`-style masking and `Fix` vs `Int` negative truncation live!
+
+<SqlTryIt
+  title="T-SQL & MS Access Concepts Lab — IIF(), Aadhaar/Phone Masking & Rounding"
+  setupSql={`
+    CREATE TABLE kyc_accounts (
+      acc_id INTEGER PRIMARY KEY,
+      holder_name TEXT,
+      phone TEXT,
+      balance REAL
+    );
+    INSERT INTO kyc_accounts VALUES
+      (1, 'Ananya Iyer', '9876543210', 12450.75),
+      (2, 'Kabir Sharma', '9123456789', -7.80),
+      (3, 'Zoya Khan', '9988776655', 0.00);
+  `}
+  initialSql={`SELECT
+  holder_name,
+  IIF(balance > 0, 'Active Balance', IIF(balance < 0, 'Overdrawn', 'Zero Balance')) AS status_iif,
+  'XXXXXX' || SUBSTR(phone, 7, 4) AS masked_phone_stuff_pattern,
+  CAST(balance AS INTEGER) AS fix_toward_zero,
+  FLOOR(balance) AS access_int_floor
+FROM kyc_accounts;`}
+  presets={[
+    {
+      label: "IIF() Status + Masking + Fix vs Floor",
+      sql: `SELECT\n  holder_name,\n  IIF(balance > 0, 'Active Balance', IIF(balance < 0, 'Overdrawn', 'Zero Balance')) AS status_iif,\n  'XXXXXX' || SUBSTR(phone, 7, 4) AS masked_phone_stuff_pattern,\n  CAST(balance AS INTEGER) AS fix_toward_zero,\n  FLOOR(balance) AS access_int_floor\nFROM kyc_accounts;`
+    },
+    {
+      label: "DATENAME/CHARINDEX Patterns via SQLite",
+      sql: `SELECT\n  holder_name,\n  INSTR(holder_name, ' ') AS space_charindex,\n  SUBSTR(holder_name, 1, INSTR(holder_name, ' ') - 1) AS first_name\nFROM kyc_accounts;`
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- In **SQL Server**, remember **`CHARINDEX`** (substring position), **`PATINDEX`** (pattern position), **`STUFF`** (in-place masking), **`DATALENGTH`** (bytes including trailing spaces), and **`DATENAME` vs `DATEPART`** (text vs integer).
+- When migrating legacy **MS Access** queries, pay close attention to **`&` concatenation**, **`#date#` literals**, and the difference between **`Fix()`** (`TRUNC`) and **`Int()`** (`FLOOR`) on negative numbers!

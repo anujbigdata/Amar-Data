@@ -1,0 +1,78 @@
+{
+  "title": "Day 43: Protecting Databases from SQL Injection",
+  "description": "Test SQL Injection patterns (1=1, quotes, batched SQL) and how Parameterized Queries & Prepared Statements block them.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 8,
+  "moduleTitle": "Database Administration, Constraints, Indexing & Security",
+  "lessonNumber": 43,
+  "lessonSlug": "day-43-sql-injection-parameters-prepared-statements",
+  "questions": [
+    {
+      "id": "d43-q1",
+      "question": "If an application builds SQL by string concatenation (`\"SELECT * FROM Users WHERE UserId = \" + userInput`) and an attacker submits `105 OR 1=1`, what happens?",
+      "options": [
+        "Only user `105` is returned safely",
+        "Because `OR 1=1` is always TRUE, the query dumps **every single row** in `Users`!",
+        "SQL removes `1=1` automatically",
+        "The user gets logged out cleanly"
+      ],
+      "correctIndex": 1,
+      "explanation": "With unescaped string concatenation, `UserId = 105 OR 1=1` becomes executable SQL logic that matches every row in the table."
+    },
+    {
+      "id": "d43-q2",
+      "question": "How do **Prepared Statements** prevent SQL Injection when an attacker passes `'\" OR \"\"=\"'` as their username?",
+      "options": [
+        "They delete all double quotes silently from the database",
+        "The query template with placeholders (`?`, `@user`) is compiled **separately** first, so user input is treated strictly as literal data—never executable SQL keywords",
+        "They encrypt usernames into integers",
+        "They disable the `WHERE` clause temporarily"
+      ],
+      "correctIndex": 1,
+      "explanation": "Separating SQL compilation (`prepare`) from parameter binding (`execute`) ensures input can never change the syntax or logic of the query."
+    },
+    {
+      "id": "d43-q3",
+      "question": "Which parameter placeholder symbols are standard in **MySQL/JDBC**, **SQL Server/ASP.NET**, and **PostgreSQL**?",
+      "options": [
+        "MySQL: `@`, SQL Server: `$1`, PostgreSQL: `?`",
+        "MySQL: **`?`**, SQL Server: **`@name`**, PostgreSQL: **`$1`**",
+        "All three use `%s`",
+        "SQL Server uses `#` and MySQL uses `:`"
+      ],
+      "correctIndex": 1,
+      "explanation": "MySQL/SQLite/JDBC commonly use `?` positional markers, SQL Server uses `@param` named markers, and PostgreSQL uses `$1, $2`."
+    },
+    {
+      "id": "d43-q4",
+      "question": "In `mysqli` prepared statements, what do the 4 type codes in `$stmt->bind_param(\"idsb\", ...)` stand for?",
+      "options": [
+        "Index, Date, Schema, Backup",
+        "**Integer (`i`), Double (`d`), String (`s`), Blob (`b`)**",
+        "Insert, Delete, Select, Between",
+        "Input, Default, Safe, Binary"
+      ],
+      "correctIndex": 1,
+      "explanation": "`i` binds integers, `d` doubles (decimals), `s` strings, and `b` binary blob data—matching each `?` placeholder strictly by data type."
+    },
+    {
+      "id": "d43-q5",
+      "question": "Aside from preventing SQL injection, what performance benefit do Prepared Statements provide when inserting 1,000 rows in a loop?",
+      "options": [
+        "They drop all table constraints automatically",
+        "The SQL template is **parsed, compiled, and optimized only once** during `prepare`, and subsequent runs only transmit lightweight bound parameter values",
+        "They bypass transaction logs",
+        "They convert `INSERT` into `SELECT INTO`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Preparing once saves repeated SQL parsing/query-planning CPU cost and minimizes network payload size on every iteration."
+    }
+  ]
+}

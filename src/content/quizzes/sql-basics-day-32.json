@@ -1,0 +1,78 @@
+{
+  "title": "Day 32: SQL Joins — INNER, LEFT, RIGHT, FULL OUTER, NATURAL, CROSS & SELF",
+  "description": "Combine multi-table datasets cleanly using all 7 SQL JOIN types with visual mental models, union-based FULL OUTER patterns, and duplicate-free SELF JOINs.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 6,
+  "moduleTitle": "Subqueries & Multi-Table Joins",
+  "lessonNumber": 32,
+  "lessonSlug": "day-32-sql-joins-inner-left-right-full-self-cross",
+  "questions": [
+    {
+      "id": "d32-q1",
+      "question": "If `employee` has newly hired interns `Riya` and `Suresh` (`department_id = NULL`), and `department` has empty `Operations` and `Logistics` teams, which join returns **ALL employees** (keeping Riya and Suresh with `NULL` department columns) while omitting empty departments?",
+      "options": [
+        "`INNER JOIN`",
+        "`LEFT OUTER JOIN` (`FROM employee e1 LEFT JOIN department d1 ON ...`)",
+        "`RIGHT OUTER JOIN`",
+        "`CROSS JOIN`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`LEFT JOIN` keeps **every row from the left table** (`employee`), attaching matched department details when available and filling `NULL` on the right side for Riya and Suresh."
+    },
+    {
+      "id": "d32-q2",
+      "question": "In **MySQL**, since there is no built-in `FULL OUTER JOIN` keyword, how do you return BOTH unassigned employees AND empty departments together?",
+      "options": [
+        "Wait for `CROSS JOIN` to deduplicate",
+        "Combine a `LEFT JOIN` query and a `RIGHT JOIN` query with **`UNION`** (ensuring identical selected column order)",
+        "Write `INNER UNION JOIN`",
+        "Use `NATURAL OUTER JOIN`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`UNION` merges the matching + left-unmatched rows from `LEFT JOIN` with the matching + right-unmatched rows from `RIGHT JOIN` while automatically removing duplicate matched rows!"
+    },
+    {
+      "id": "d32-q3",
+      "question": "Why can `NATURAL JOIN` sometimes be risky in large production tables compared to `INNER JOIN ... ON e.department_id = d.department_id`?",
+      "options": [
+        "`NATURAL JOIN` deletes the second table",
+        "`NATURAL JOIN` automatically matches **every column sharing the exact same name** in both tables (so if both tables happen to have a `name` or `updated_at` column, it silently adds unwanted join conditions!)",
+        "`NATURAL JOIN` multiplies row counts like `CROSS JOIN`",
+        "`NATURAL JOIN` only checks Primary Keys"
+      ],
+      "correctIndex": 1,
+      "explanation": "Notice in `employee INNER JOIN department`, if both tables had an unrelated column named `created_at`, `NATURAL JOIN` would mistakenly require `e.created_at = d.created_at` too! Explicit `ON` clauses are always safer."
+    },
+    {
+      "id": "d32-q4",
+      "question": "If `colour` has **3 rows** (`RED`, `GREEN`, `BLUE`) and `product` has **3 rows** (`CAP`, `SHIRT`, `PANT`), how many rows does `SELECT * FROM colour CROSS JOIN product;` output?",
+      "options": [
+        "3 rows",
+        "6 rows",
+        "**9 rows** (a Cartesian product pairing every color with every product: `3 × 3 = 9`)",
+        "0 rows without an `ON` condition"
+      ],
+      "correctIndex": 2,
+      "explanation": "`CROSS JOIN` takes no `ON` condition and generates every possible `(left, right)` combination — multiplying left row count × right row count (`3 × 3 = 9`)."
+    },
+    {
+      "id": "d32-q5",
+      "question": "In a **Self Join** finding pairs of employees with the same manager (`WHERE T1.eid < T2.eid AND T1.mid = T2.mid`), why is `T1.eid < T2.eid` essential?",
+      "options": [
+        "To sort manager IDs highest first",
+        "It prevents pairing someone with **themselves** (`Amit, Amit`) AND removes mirrored duplicates (`Amit, Bhavana` alongside `Bhavana, Amit`)",
+        "Without `<`, SQL assumes a `CROSS JOIN` syntax error",
+        "To include NULL managers"
+      ],
+      "correctIndex": 1,
+      "explanation": "`T1.eid != T2.eid` removes `(Amit, Amit)`, while stricter **`T1.eid < T2.eid`** keeps ONLY one clean directional pair (`(Amit, Bhavana)` where `1 < 2`) instead of repeating `(Bhavana, Amit)`!"
+    }
+  ]
+}

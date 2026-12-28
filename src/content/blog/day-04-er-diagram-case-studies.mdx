@@ -1,0 +1,193 @@
+---
+title: "Day 4: ER Diagram Case Studies (UPS Tracking & Hospital Database)"
+description: "Apply ER modeling to two complete real-world systems: UPS Shipment Tracking and a multi-entity Hospital Management Database."
+pubDate: "2026-12-17"
+author: "Anuj Singh"
+tags: ["sql-basics", "er-diagram", "case-study", "data-modeling"]
+roles: ["data-engineer", "analytics-engineer", "data-analyst"]
+readingTime: "6 min read"
+course: "sql-basics"
+moduleNumber: 1
+moduleTitle: "Database & ER Modeling Foundations"
+lessonNumber: 4
+---
+
+Today we put **Day 2** (entities and attributes) and **Day 3** (relationships, cardinality, and participation) into practice by designing **two complete ER Diagram case studies**.
+
+---
+
+## Case Study 1: UPS Product Tracking System
+
+### Business Requirements
+
+UPS tracks the processing and current location of every shipped package through a company-wide information system:
+
+- **Shipped Item:** Heart of the tracking system. Characterized by `ItemNumber` (unique identifier), `Weight`, `Dimension`, `InsuranceAmt`, `Destination` (composite attribute with `Locality`, `StreetNo`, `Pincode`), and `FinalDeliveryDate`.
+- **Retail Center:** Every shipped item enters the UPS system at a **single retail centre**. Retail centres have `UniqueID` (unique identifier), `Type`, and `Address`.
+- **Transportation Event:** Each shipped item travels to its destination via **one or more** transportation events (such as flights or truck deliveries). Each transportation event has `ScheduleNumber` (unique identifier), `Type`, and `DeliveryRoute`.
+
+### ER Diagram
+
+<MermaidBlock
+  caption="Case Study 1: UPS Product Tracking ER Diagram"
+  chart={`erDiagram
+  RETAIL_CENTER ||--|{ SHIPPED_ITEM : "Received From"
+  SHIPPED_ITEM }|--|{ TRANSPORTATION_EVENT : "Shipped Via"
+
+  SHIPPED_ITEM {
+    string ItemNumber PK
+    float Weight
+    string Dimension
+    float InsuranceAmt
+    string Destination_Locality
+    string Destination_StreetNo
+    string Destination_Pincode
+    date FinalDeliveryDate
+  }
+
+  RETAIL_CENTER {
+    string UniqueID PK
+    string Type
+    string Address
+  }
+
+  TRANSPORTATION_EVENT {
+    string ScheduleNumber PK
+    string Type
+    string DeliveryRoute
+  }`}
+/>
+
+<Callout type="info" title="Design Highlights in Case Study 1">
+  Notice how <strong>Destination</strong> is decomposed as a <em>composite attribute</em> (<code>Locality</code>, <code>StreetNo</code>, <code>Pincode</code>), while <code>ItemNumber</code>, <code>UniqueID</code>, and <code>ScheduleNumber</code> act as the key attributes for their respective entities.
+</Callout>
+
+---
+
+## Case Study 2: Hospital Management Database
+
+### Business Requirements
+
+Analyze the relationships, cardinalities, and participation constraints inside a Hospital database:
+
+1. **Patient & Ward:** A patient is assigned to one particular ward. A single ward is assigned to many patients during a given period (`M:1` from `PATIENT` to `WARD`).
+2. **Ward & Nurse:** A ward has **one or more** nurses. Each nurse must be assigned to a **single ward only**, and every ward must have at least one nurse (`1:M` with **total participation** on both sides).
+3. **Doctor & Patient:** A doctor may check **zero or many** patients during a given period, and a patient may be checked by **zero or many** doctors (`M:N` optional participation).
+4. **Patient & Medicine:** A patient is billed for **one or many** medicines, and a particular medicine may appear on **zero or many** patients (`M:N`).
+
+### Entities & Key Attributes
+
+- **DOCTOR:** `doctor_id` (PK), `name`, `age`, `address`
+- **PATIENT:** `Patient_id` (PK), `name`, `gender`, `disease`
+- **WARD:** `Ward_no` (PK), `ward_type`, `status`
+- **NURSE:** `nurse_id` (PK), `name`, `position`
+- **MEDICINE:** `code` (PK), `name`, `brand`
+
+### ER Diagram
+
+<MermaidBlock
+  caption="Case Study 2: Hospital Database ER Diagram"
+  chart={`erDiagram
+  DOCTOR }o--o{ PATIENT : "CHECKS"
+  PATIENT }o--|| WARD : "IS ASSIGNED TO"
+  WARD ||--|{ NURSE : "HAS"
+  PATIENT }|--o{ MEDICINE : "BILLED FOR"
+
+  DOCTOR {
+    string doctor_id PK
+    string name
+    int age
+    string address
+  }
+
+  PATIENT {
+    string Patient_id PK
+    string name
+    string gender
+    string disease
+  }
+
+  WARD {
+    string Ward_no PK
+    string ward_type
+    string status
+  }
+
+  NURSE {
+    string nurse_id PK
+    string name
+    string position
+  }
+
+  MEDICINE {
+    string code PK
+    string name
+    string brand
+  }`}
+/>
+
+<Callout type="tip" title="Checking Participation Rules">
+  Compare <code>DOCTOR</code>–<code>PATIENT</code> (optional zero-or-many on both sides) against <code>WARD</code>–<code>NURSE</code> (mandatory on both sides: every ward must have at least one nurse, and every nurse must belong to one ward). Modeling those constraints upfront guides which foreign keys become <code>NOT NULL</code> later in SQL!
+</Callout>
+
+<ConceptCards
+  title="Interactive Case Study Cheat-Sheet: Test Your ER Mapping"
+  subtitle="Click each business requirement from UPS and Hospital DB to verify the ER modeling decision."
+  cards={[
+    {
+      term: "UPS Destination Address",
+      badge: "Case Study 1",
+      summary: "Composite attribute split into Locality, StreetNo, and Pincode.",
+      example: "Just like Amazon checkout asks Flat No., Street, City, and Pincode separately."
+    },
+    {
+      term: "Shipped Item → Transportation Event",
+      badge: "Case Study 1",
+      summary: "One item travels via one or more standard flights/trucks (1:M / M:N mandatory).",
+      example: "Your courier moves via pickup van -> cargo flight -> local delivery bike."
+    },
+    {
+      term: "Ward ↔ Nurse Participation",
+      badge: "Case Study 2",
+      summary: "Total participation on BOTH sides (1:M)—every ward needs a nurse, every nurse has 1 ward.",
+      example: "Drawn with double lines on both sides in Chen ER notation."
+    },
+    {
+      term: "Doctor ↔ Patient Relationship",
+      badge: "Case Study 2",
+      summary: "Many-to-Many (M:N) with partial/optional participation (zero or many).",
+      example: "A newly onboarded doctor might have 0 patients today, or consult 20 patients."
+    }
+  ]}
+/>
+
+<SqlTryIt
+  title="Try It Live: Query the Hospital Ward & Patient Tables"
+  description="See how the ER diagram from Case Study 2 turns into real connected SQL tables! Click a query to inspect patients per ward."
+  setupSql={`CREATE TABLE ward (
+    ward_no TEXT PRIMARY KEY,
+    ward_type TEXT NOT NULL,
+    status TEXT NOT NULL
+  );
+  CREATE TABLE patient (
+    patient_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    gender TEXT NOT NULL,
+    disease TEXT NOT NULL,
+    ward_no TEXT NOT NULL REFERENCES ward(ward_no)
+  );
+  INSERT INTO ward VALUES
+    ('W101', 'General', 'Open'),
+    ('W202', 'ICU', 'Open');
+  INSERT INTO patient VALUES
+    ('P01', 'Riya', 'F', 'Fever', 'W101'),
+    ('P02', 'Kabir', 'M', 'Fracture', 'W101'),
+    ('P03', 'Meera', 'F', 'Observation', 'W202');`}
+  initialSql={`SELECT p.patient_id, p.name, p.disease, w.ward_type
+FROM patient p
+JOIN ward w ON p.ward_no = w.ward_no;`}
+  presets={[
+    { label: "Patients + Their Wards", sql: "SELECT p.patient_id, p.name, p.disease, w.ward_type\nFROM patient p\nJOIN ward w ON p.ward_no = w.ward_no;", note: "Notice how patient.ward_no links each patient to their single assigned ward (M:1)." },
+    { label: "Count Patients per Ward", sql: "SELECT ward_no, COUNT(*) AS total_patients\nFROM patient\nGROUP BY ward_no;", note: "One ward can hold many patients—confirming the 1:M side from Ward to Patient!" }
+  ]}
+/>

@@ -1,0 +1,114 @@
+---
+title: "Day 39: Database Lifecycle — CREATE DATABASE, DROP DATABASE & BACKUP DATABASE"
+description: "Create and inspect databases cleanly across MySQL and SQL Server, guard against permanent DROP DATABASE loss, and understand Full vs Differential backups."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "create-database", "drop-database", "backup-database", "differential-backup"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "6 min read"
+course: "sql-basics"
+moduleNumber: 8
+moduleTitle: "Database Administration, Constraints, Indexing & Security"
+lessonNumber: 39
+---
+
+Think about launching a brand-new college startup:
+1. Day 1: You open a clean database container on the server (**`CREATE DATABASE`**).
+2. Week 2: Your test database gets messy—you delete the entire container permanently (**`DROP DATABASE`**).
+3. Month 6: Before a server upgrade or festival traffic spike, you save disaster-recovery copies onto a separate disk (**`BACKUP DATABASE`**)!
+
+Notice that **tables live *inside* databases**—Day 7 covered creating tables inside a DB; today covers managing the **database itself**!
+
+---
+
+## 1. Creating, Listing & Dropping Databases
+
+| Task | SQL Command | Dialect Notes |
+| --- | --- | --- |
+| **Create DB** | `CREATE DATABASE startup_db;` | Requires admin privileges (`CREATE SCHEMA` in some dialects) |
+| **List DBs (MySQL)** | `SHOW DATABASES;` | Displays every database hosted on the MySQL server |
+| **List DBs (SQL Server)** | `SELECT name FROM sys.databases;` | Queries SQL Server's system catalog directly |
+| **Delete DB Forever** | `DROP DATABASE testDB;` | **Zero undo!** Destroys all tables, views, stored procedures, and rows! |
+
+<Callout type="warning" title="Double-Check Before DROP DATABASE">
+  Unlike deleting a single row or table, <code>DROP DATABASE</code> wipes out the entire vault—every table, view, stored procedure, and user row inside it disappears instantly! Always write <code>DROP DATABASE IF EXISTS ...</code> carefully only after checking backups.
+</Callout>
+
+---
+
+## 2. Disaster Recovery: `BACKUP DATABASE` & `WITH DIFFERENTIAL`
+
+Imagine managing a kirana store or e-commerce warehouse:
+- **Full Backup (`BACKUP DATABASE`):** Copying **every single item, customer, and order** from page 1 to the end onto an external hard disk (`D:\backups\testDB.bak`). Takes longer on huge databases, yet holds a complete standalone recovery point!
+- **Differential Backup (`WITH DIFFERENTIAL`):** Backing up **only the rows changed since the last Full Backup**! Much faster every evening during the week—though you MUST already have at least one Full Backup taken first!
+
+<MermaidBlock
+  chart={`flowchart LR
+    SUN["Sunday 2 AM: FULL BACKUP (100% Data)"] --> MON["Mon Night: DIFFERENTIAL (Changes since Sun)"]
+    MON --> TUE["Tue Night: DIFFERENTIAL (Changes since Sun)"]
+    TUE --> WED["Wed Drive Crash! Restore Sun FULL + Tue DIFF"]
+    style SUN fill:#6366f1,color:#fff
+    style MON fill:#0891b2,color:#fff
+    style TUE fill:#0891b2,color:#fff
+    style WED fill:#10b981,color:#fff`}
+  caption="Differential backups cut daily backup time dramatically while still keeping recovery simple."
+/>
+
+### SQL Server Backup Syntax
+```sql
+-- 1. Full database backup (save on a DIFFERENT drive from the DB!):
+BACKUP DATABASE startup_db
+TO DISK = 'D:\backups\startup_db.bak';
+
+-- 2. Differential backup (only changes since last Full Backup):
+BACKUP DATABASE startup_db
+TO DISK = 'D:\backups\startup_db_diff.bak'
+WITH DIFFERENTIAL;
+```
+
+<Callout type="tip" title="Golden Production Rule: Never Save Backups on the Same Disk!">
+  Always point <code>TO DISK</code> at a separate physical drive or remote storage bucket—if your primary C: SSD dies and your backup lived in <code>{'C:\\backups\\'}</code>, both your live database and your safety net fail together!
+</Callout>
+
+---
+
+## 3. Interactive Concept Cards — Administration Decisions
+
+<ConceptCards
+  title="Quick Database Admin Scenario Cards"
+  subtitle="Click each card to flip between real scenario and DBA best practice."
+  cards={[
+    {
+      term: "Check Existing Databases Safely",
+      badge: "Pre-Flight Check",
+      summary: "Before creating or dropping a DB, confirm what exists on the server.",
+      example: "MySQL: SHOW DATABASES;   |   SQL Server: SELECT name FROM sys.databases;"
+    },
+    {
+      term: "Full vs Differential Backup",
+      badge: "Speed vs Independence",
+      summary: "Full backs up everything; Differential backs up only changes since the most recent Full backup.",
+      example: "BACKUP DATABASE app_db TO DISK = 'E:\\bak\\app.bak' WITH DIFFERENTIAL;"
+    },
+    {
+      term: "Prerequisites for WITH DIFFERENTIAL",
+      badge: "Critical Rule",
+      summary: "A differential backup cannot run in isolation — it requires a prior full backup baseline.",
+      example: "Run Full Backup first (Sunday), then Differential backups Mon–Sat!"
+    },
+    {
+      term: "Other Engines (MySQL / Postgres)",
+      badge: "CLI Tools",
+      summary: "BACKUP DATABASE ... TO DISK is SQL Server syntax; MySQL uses mysqldump & Postgres uses pg_dump.",
+      example: "mysqldump -u root -p startup_db > backup.sql"
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `CREATE DATABASE` creates the database; `SHOW DATABASES;` (MySQL) or `SELECT name FROM sys.databases;` (SQL Server) lists them.
+- `DROP DATABASE` permanently destroys all tables, views, procedures, and data.
+- Pair periodic **Full Backups** with fast **`WITH DIFFERENTIAL`** backups stored on a **separate disk**.

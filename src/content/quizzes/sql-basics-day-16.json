@@ -1,0 +1,78 @@
+{
+  "title": "Day 16: Concatenation Operator (||), LIMIT & OFFSET",
+  "description": "Stitch columns and text sentences together with || (plus MySQL's PIPES_AS_CONCAT mode), and paginate outputs using LIMIT and OFFSET.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 3,
+  "moduleTitle": "Filtering, Concatenation & Query Operators",
+  "lessonNumber": 16,
+  "lessonSlug": "day-16-concatenation-limit-offset",
+  "questions": [
+    {
+      "id": "d16-q1",
+      "question": "If your `employee` table has 8 rows and you run `SELECT 'RAM' || 'ROHAN' FROM employee;`, how many rows does SQL print?",
+      "options": [
+        "1 row (`RAMROHAN`)",
+        "8 rows, each containing `RAMROHAN` (one for every row in `employee`)",
+        "2 rows (`RAM` and `ROHAN`)",
+        "0 rows unless you add a `WHERE` clause"
+      ],
+      "correctIndex": 1,
+      "explanation": "When you specify `FROM employee`, SQL evaluates your `SELECT` expression once **for every row** in `employee` (8 times). To print `'RAMROHAN'` once, omit `FROM employee`: `SELECT 'RAM' || 'ROHAN';`."
+    },
+    {
+      "id": "d16-q2",
+      "question": "In standard MySQL (`sql_mode` default), what does `||` mean unless you enable `PIPES_AS_CONCAT`?",
+      "options": [
+        "Division",
+        "Logical `OR` — so in default MySQL you either enable `SET @@sql_mode = PIPES_AS_CONCAT;` or use `CONCAT()`",
+        "Exact string equality",
+        "A comment line"
+      ],
+      "correctIndex": 1,
+      "explanation": "By default, MySQL interprets `||` as a synonym for `OR`. Enabling `SET @@sql_mode = PIPES_AS_CONCAT;` switches `||` to string concatenation (like PostgreSQL, Oracle, and SQLite). Alternatively, MySQL's `CONCAT()` always works without changing `sql_mode`."
+    },
+    {
+      "id": "d16-q3",
+      "question": "Which query produces output like `EMPLOYEE kelly IS HIRED ON 2021-01-22`?",
+      "options": [
+        "`SELECT 'EMPLOYEE ' || first_name || ' IS HIRED ON ' || hire_date AS details FROM employee;`",
+        "`SELECT EMPLOYEE + first_name + IS HIRED ON + hire_date FROM employee;`",
+        "`SELECT first_name LIKE 'EMPLOYEE' || hire_date FROM employee;`",
+        "`SELECT MERGE('EMPLOYEE', first_name, hire_date) FROM employee;`"
+      ],
+      "correctIndex": 0,
+      "explanation": "Static words and spaces (`'EMPLOYEE '`, `' IS HIRED ON '`) must be wrapped in **single quotes** so SQL prints them verbatim alongside column values (`first_name`, `hire_date`)."
+    },
+    {
+      "id": "d16-q4",
+      "question": "What does `LIMIT 2 OFFSET 2` return from an 8-row `employee` table?",
+      "options": [
+        "Rows 1 and 2 (`kelly`, `tom`)",
+        "Rows 3 and 4 (`mike`, `andy`) — skipping the first 2 rows and taking the next 2",
+        "Only the last 2 rows (`rohan`, `john`)",
+        "Rows 2, 4, 6, and 8"
+      ],
+      "correctIndex": 1,
+      "explanation": "`OFFSET 2` skips the first 2 rows (rows 1 and 2) and starts reading from row **3**, while `LIMIT 2` stops after returning 2 rows (rows 3 and 4)."
+    },
+    {
+      "id": "d16-q5",
+      "question": "Which everyday app feature is powered directly by combining `LIMIT` and `OFFSET`?",
+      "options": [
+        "Primary key validation",
+        "Multi-page results / pagination (e.g., Page 1: `LIMIT 10 OFFSET 0`, Page 2: `LIMIT 10 OFFSET 10`)",
+        "Dropping unused columns",
+        "Creating database backups"
+      ],
+      "correctIndex": 1,
+      "explanation": "Every search page showing 'Results 1–10', 'Page 2 (11–20)', or scrolling feeds uses `LIMIT page_size OFFSET page_index * page_size`."
+    }
+  ]
+}

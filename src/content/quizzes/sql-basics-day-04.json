@@ -1,0 +1,78 @@
+{
+  "title": "Day 4: ER Diagram Case Studies (UPS Tracking & Hospital Database)",
+  "description": "Apply ER modeling to two complete real-world systems: UPS Shipment Tracking and a multi-entity Hospital Management Database.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "analytics-engineer",
+    "data-analyst"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 1,
+  "moduleTitle": "Database & ER Modeling Foundations",
+  "lessonNumber": 4,
+  "lessonSlug": "day-04-er-diagram-case-studies",
+  "questions": [
+    {
+      "id": "d4-q1",
+      "question": "In Case Study 1 (UPS Tracking), how is the `Destination` attribute of `Shipped Item` modeled?",
+      "options": [
+        "As a derived attribute computed from weight",
+        "As a composite attribute split into Locality, StreetNo, and Pincode",
+        "As a weak entity with no identifier",
+        "As a multivalued attribute storing every retail center"
+      ],
+      "correctIndex": 1,
+      "explanation": "In the UPS ER model, Destination is a composite attribute decomposed into three meaningful sub-attributes: Locality, StreetNo, and Pincode."
+    },
+    {
+      "id": "d4-q2",
+      "question": "According to the UPS scenario, how many Retail Centres receive a single Shipped Item, and how many Transportation Events can carry it?",
+      "options": [
+        "Many retail centres; at most one transportation event",
+        "A single retail centre; one or more transportation events",
+        "Zero retail centres; zero transportation events",
+        "Every retail centre simultaneously; one flight only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Each Shipped Item enters the UPS system at a single Retail Center, and then travels to its destination via one or more standard Transportation Events (such as flights and truck deliveries)."
+    },
+    {
+      "id": "d4-q3",
+      "question": "In Case Study 2 (Hospital Database), what participation rule connects `WARD` and `NURSE`?",
+      "options": [
+        "Both Ward and Nurse have optional (partial) participation",
+        "Each Nurse must be assigned to a single Ward only, and each Ward must have at least one Nurse (total participation on both sides)",
+        "A Nurse can work in zero wards",
+        "A Ward never has nurses"
+      ],
+      "correctIndex": 1,
+      "explanation": "The Hospital specification states: 'A ward has one or more nurses. On the other hand, each nurse must be assigned a single ward only and each ward must have a nurse.' That creates a 1:M relationship with total participation (double line) on both Ward and Nurse."
+    },
+    {
+      "id": "d4-q4",
+      "question": "In the Hospital Database, what is the cardinality between `DOCTOR` and `PATIENT`?",
+      "options": [
+        "Strict 1:1",
+        "1:M mandatory",
+        "M:N (zero or many patients per doctor, checked by zero or many doctors)",
+        "Weak identifying relationship"
+      ],
+      "correctIndex": 2,
+      "explanation": "A doctor may check zero or many patients, and a patient may be checked by zero or many doctors—making CHECKS a Many-to-Many (M:N) relationship with optional participation."
+    },
+    {
+      "id": "d4-q5",
+      "question": "Which attribute uniquely identifies each `Transportation Event` in the UPS Tracking ER Diagram?",
+      "options": [
+        "DeliveryRoute",
+        "ScheduleNumber",
+        "InsuranceAmt",
+        "Dimension"
+      ],
+      "correctIndex": 1,
+      "explanation": "In the UPS case study, each Transportation Event is uniquely identified by its `ScheduleNumber`, alongside `Type` (flight, truck) and `DeliveryRoute`."
+    }
+  ]
+}

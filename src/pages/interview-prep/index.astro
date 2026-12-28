@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Navbar from '../../components/layout/Navbar.astro';
+import Footer from '../../components/layout/Footer.astro';
+import InterviewPrepHub from '../../components/interview-prep/InterviewPrepHub';
+import { getAllInterviewPrep } from '../../lib/catalog';
+
+const items = await getAllInterviewPrep();
+---
+
+<BaseLayout
+  title="Interview Prep"
+  description="Topic-wise and job-title-wise interview questions and answers on Amar Data."
+>
+  <Navbar />
+
+  <main class="flex-1 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 space-y-8">
+    <section class="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 dark:border-zinc-800 dark:bg-[#111114]">
+      <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/15 via-cyan-500/5 to-transparent" />
+      <div class="relative space-y-3 max-w-2xl">
+        <span class="inline-block rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-indigo-600 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300">
+          Interview Prep
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
+          Interview Prep Q&amp;As
+        </h1>
+        <p class="text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
+          Interview questions and detailed answers organized by technical topic and target job titles.
+        </p>
+      </div>
+    </section>
+
+    <InterviewPrepHub client:load items={items} />
+  </main>
+
+  <Footer />
+</BaseLayout>

@@ -1,0 +1,146 @@
+---
+title: "Day 22: LEFT(), RIGHT(), LPAD(), RPAD() & SOUNDEX() (+ HackerRank)"
+description: "Grab prefixes and suffixes cleanly with LEFT/RIGHT, pad receipts and fixed-width IDs with LPAD/RPAD, match homophones via SOUNDEX(), and solve HackerRank Station 7 & 12."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "left-right", "lpad-rpad", "soundex", "hackerrank"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "9 min read"
+course: "sql-basics"
+moduleNumber: 4
+moduleTitle: "Built-in SQL Functions (String, Numeric & Date)"
+lessonNumber: 22
+---
+
+Imagine designing billing invoices and airport search tools:
+- Invoices must always look uniform: **`******kelly`** (`LPAD`) or **`EMP-0008`** (`LPAD('8', 4, '0')`).
+- Name search on customer support calls needs to find **`Kelly`** even when an agent types **`Kellie`** (`SOUNDEX`)!
+- And HackerRank wants fast prefix/suffix checks without typing long `LIKE ... OR ...` chains (`LEFT` / `RIGHT`)!
+
+---
+
+## 1. Quick Edge Slices: `LEFT()` and `RIGHT()`
+
+Think of these as simpler shortcuts for `SUBSTRING`:
+- **`LEFT(str, n)`:** Takes the first `n` characters from the left (`LEFT('MYSQL IS EASY', 5)` -> `'MYSQL'`).
+- **`RIGHT(str, n)`:** Takes the last `n` characters from the right (`RIGHT('MYSQL IS EASY', 4)` -> `'EASY'`).
+
+Find employees whose name starts with a vowel (`andy`, `anjel`) or ends with a vowel (`mike`):
+```sql
+SELECT first_name FROM employee WHERE LOWER(LEFT(first_name, 1))  IN ('a','e','i','o','u');
+SELECT first_name FROM employee WHERE LOWER(RIGHT(first_name, 1)) IN ('a','e','i','o','u');
+```
+
+---
+
+## 2. Padding & Truncation: `LPAD()` and `RPAD()`
+
+```sql
+LPAD(str, target_length, pad_char)   -- pads on the LEFT until length reaches target_length
+RPAD(str, target_length, pad_char)   -- pads on the RIGHT until length reaches target_length
+```
+
+Watch all **three** behaviors of **`LPAD('MYSQL', target_len, '*')`** (`'MYSQL'` has length 5):
+1. **Shorter string (`target_len = 7 > 5`):** Pads `'**'` on the left -> `'**MYSQL'`.
+2. **Exact length (`target_len = 5`):** Already 5 chars, so **no padding** -> `'MYSQL'`.
+3. **Overflowing string (`target_len = 4 < 5`):** Truncates excess characters down to length 4 -> **`'MYSQ'`**!
+
+**Banner Recipe:** Turn `'MYSQL IS EASY'` (13 chars) into `'***MYSQL IS EASY***'` by nesting `LPAD` inside `RPAD`:
+```sql
+SELECT RPAD(LPAD('MYSQL IS EASY', 16, '*'), 19, '*') AS banner;
+```
+
+---
+
+## 3. Matching Homophones with `SOUNDEX()`
+
+Spoken aloud, **`DAMN`** and **`DAM`** sound identical (`D500`), and **`KELLIE`** sounds like **`kelly`** (`K400`)! **`SOUNDEX(str)`** encodes words into a 4-character phonetic fingerprint so you can catch spelling variations:
+```sql
+SELECT first_name
+FROM employee
+WHERE SOUNDEX(first_name) = SOUNDEX('KELLIE');
+-- Returns: kelly
+```
+
+---
+
+## 4. HackerRank Station Solutions (Clean `LEFT` / `RIGHT` Version)
+
+Remember in Day 15 we wrote long `OR` chains for HackerRank? Look how clean Station 12 and Station 7 become with **`LEFT()`** and **`RIGHT()`**:
+
+- **Station 12 (Does NOT start with vowel AND does NOT end with vowel):**
+  ```sql
+  SELECT DISTINCT CITY
+  FROM STATION
+  WHERE LOWER(LEFT(CITY, 1))  NOT IN ('a', 'e', 'i', 'o', 'u')
+    AND LOWER(RIGHT(CITY, 1)) NOT IN ('a', 'e', 'i', 'o', 'u');
+  ```
+- **Station 7 (Ends with vowel):**
+  ```sql
+  SELECT DISTINCT CITY
+  FROM STATION
+  WHERE LOWER(RIGHT(CITY, 1)) IN ('a', 'e', 'i', 'o', 'u');
+  ```
+
+---
+
+## 5. Run `LEFT`, `RIGHT`, `LPAD`, `RPAD`, `SOUNDEX` & HackerRank Live
+
+<SqlTryIt
+  title="Interactive Lab — Padding, Soundex & HackerRank LEFT/RIGHT"
+  description="Test LPAD length edge cases, symmetric star banners, SOUNDEX homophones, and Station 7 & 12 live."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT
+);
+INSERT INTO employee VALUES
+  (1, 'kelly'), (2, 'tom'), (3, 'mike'), (4, 'andy'),
+  (5, 'anjel'), (6, 'ram'), (7, 'rohan'), (8, 'john');
+
+CREATE TABLE STATION (
+  ID INTEGER PRIMARY KEY,
+  CITY TEXT,
+  STATE TEXT
+);
+INSERT INTO STATION VALUES
+  (1, 'Bengaluru', 'KA'),
+  (2, 'Agra', 'UP'),
+  (3, 'Jaipur', 'RJ'),
+  (4, 'Mumbai', 'MH'),
+  (5, 'Delhi', 'DL'),
+  (6, 'Pune', 'MH'),
+  (7, 'Udaipur', 'RJ');
+  `}
+  initialSql={`SELECT\n  LPAD('MYSQL', 7, '*') AS padded,\n  LPAD('MYSQL', 5, '*') AS same_len,\n  LPAD('MYSQL', 4, '*') AS truncated,\n  RPAD(LPAD('MYSQL IS EASY', 16, '*'), 19, '*') AS banner,\n  SOUNDEX('DAMN') AS sx_damn,\n  SOUNDEX('DAM')  AS sx_dam;`}
+  presets={[
+    {
+      label: "LPAD Edge Cases & Star Banner",
+      sql: "SELECT\n  LPAD('MYSQL', 7, '*') AS padded,\n  LPAD('MYSQL', 5, '*') AS same_len,\n  LPAD('MYSQL', 4, '*') AS truncated,\n  RPAD(LPAD('MYSQL IS EASY', 16, '*'), 19, '*') AS banner;",
+      note: "Demonstrates padding, exact match no-op, length truncation, and nested *** padding."
+    },
+    {
+      label: "Pad All Employees to 15 Chars",
+      sql: "SELECT\n  LPAD(first_name, 15, '*') AS left_padded,\n  RPAD(first_name, 15, '*') AS right_padded\nFROM employee;",
+      note: "Every string stretches cleanly to width 15."
+    },
+    {
+      label: "SOUNDEX Homophones ('KELLIE')",
+      sql: "SELECT first_name, SOUNDEX(first_name) AS code\nFROM employee\nWHERE SOUNDEX(first_name) = SOUNDEX('KELLIE');",
+      note: "KELLIE and kelly share phonetic code K400!"
+    },
+    {
+      label: "HackerRank Station 12 & 7",
+      sql: "SELECT DISTINCT CITY, 'Station 12 (No vowel start/end)' AS challenge\nFROM STATION\nWHERE LOWER(LEFT(CITY, 1)) NOT IN ('a','e','i','o','u')\n  AND LOWER(RIGHT(CITY, 1)) NOT IN ('a','e','i','o','u');",
+      note: "Matches Jaipur (starts J, ends r) cleanly using LEFT & RIGHT."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `LEFT(s, n)` and `RIGHT(s, n)` make vowel/prefix filters dramatically cleaner than repeated `LIKE` chains.
+- `LPAD`/`RPAD` always return length `len` — padding shorter strings and **truncating** longer strings!
+- `SOUNDEX(s)` matches names phonetically despite spelling quirks.

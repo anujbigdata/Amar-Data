@@ -1,0 +1,158 @@
+---
+title: "Day 45: SQL Syntax Rules, COUNT(DISTINCT), Space Aliases, 3-Table Joins & Safe DML"
+description: "Lock in core W3Schools SQL syntax habits: keyword case-insensitivity, semicolon rules, COUNT(DISTINCT) with its MS Access workaround, spaced aliases, 3-table joins, and safe UPDATE/DELETE."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "sql-syntax", "count-distinct", "aliases", "three-table-join", "dml-safety"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 9
+moduleTitle: "SQL Syntax Polish & Complete Dialect References"
+lessonNumber: 45
+---
+
+Think of writing SQL like placing a structured order at a Udupi darshini counter: it doesn't matter whether you shout **`DOSA`** or whispers **`dosa`**—the kitchen understands both! Similarly, small punctuation and quoting habits turn messy multi-table queries into crystal-clear production SQL.
+
+This lesson closes every practical syntax nuance across the core SQL tutorial topics so zero subtle gaps remain.
+
+---
+
+## 1. Fundamental SQL Syntax Rules (`SELECT` = `select` + Semicolons)
+
+1. **SQL Keywords Are Case-Insensitive:**
+   `SELECT * FROM customers;` and `select * from customers;` execute identically. However, engineering teams write **SQL keywords in UPPERCASE** (`SELECT`, `FROM`, `WHERE`) and table/column names in lowercase/snake_case (`customer_name`) so queries scan effortlessly in code reviews.
+   *(Heads up: string **values** inside quotes like `'Mumbai'` vs `'mumbai'` and table names on Linux MySQL setups CAN be case-sensitive!)*
+2. **Semicolons (`;`) Separate Statements:**
+   SQLite, PostgreSQL, and batch SQL Server/MySQL scripts use `;` to mark where one statement ends and the next begins—just like full stops between sentences!
+3. **The 11 Core SQL Commands at a Glance:**
+   - **Query & Filter:** `SELECT`
+   - **Modify Rows:** `INSERT INTO`, `UPDATE`, `DELETE`
+   - **Database & Schema Objects:** `CREATE DATABASE`, `ALTER DATABASE`, `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`, `CREATE INDEX`, `DROP INDEX`
+
+---
+
+## 2. `COUNT(DISTINCT column)` & The MS Access Workaround
+
+Earlier we filtered unique rows with `SELECT DISTINCT city`. When your manager asks *"How many different cities did we deliver to today?"*, wrap `DISTINCT` right inside `COUNT()`:
+
+```sql
+SELECT COUNT(DISTINCT city) AS unique_cities
+FROM customers;
+```
+
+<Callout type="warning" title="Legacy Interview Trap: MS Access Rejects COUNT(DISTINCT)">
+  Microsoft Access throws a syntax error if you write <code>COUNT(DISTINCT city)</code> directly. Instead, first extract distinct rows inside a subquery in <code>FROM</code>, then count them on the outside:
+  <br /><br />
+  <code>SELECT COUNT(*) AS distinct_cities FROM (SELECT DISTINCT city FROM customers);</code>
+</Callout>
+
+---
+
+## 3. Aliases With Spaces, Multi-Column Joins & Short Table Aliases
+
+Sometimes dashboard headers look far cleaner with **spaces** (like `Full Shipping Address`) or you need to combine four address fields into one neat column:
+
+- **Aliases With Spaces:** Wrap in **double quotes** (`AS "Shipping Address"`) in SQLite, MySQL, PostgreSQL, and Oracle—or **square brackets** (`AS [Shipping Address]`) in SQL Server and MS Access.
+- **Combining Columns into One Readable Column:**
+  - **SQLite / PostgreSQL / Oracle:** `street || ', ' || city || ' - ' || pincode AS "Full Address"`
+  - **MySQL:** `CONCAT(street, ', ', city, ' - ', pincode) AS "Full Address"`
+  - **SQL Server:** `street + ', ' + city + ' - ' + pincode AS [Full Address]`
+- **Short Table Aliases for Multi-Table Queries:** Writing `c.customer_name, o.order_id, s.courier_name` instead of repeating full 20-character table names keeps complex joins clean.
+
+---
+
+## 4. Chaining 3-Table `INNER JOIN`s (`Orders -> Customers -> Shippers`)
+
+Real Indian e-commerce analytics almost never stops at 2 tables. An order connects a **Customer** (who ordered) AND a **Shipper** (Delhivery, BlueDart, DTDC delivering the parcel). Chain a second `INNER JOIN` straight onto the first:
+
+```sql
+SELECT
+  o.order_id,
+  c.customer_name AS "Buyer Name",
+  s.courier_name  AS "Delivery Partner",
+  o.amount
+FROM orders AS o
+INNER JOIN customers AS c ON o.customer_id = c.customer_id
+INNER JOIN shippers  AS s ON o.shipper_id  = s.shipper_id;
+```
+
+---
+
+## 5. Multi-Row `UPDATE` & Clearing All Rows Safely (`DELETE FROM` Without Dropping Schema)
+
+- **Updating Multiple Matching Rows:** `UPDATE customers SET city = 'Mumbai' WHERE city = 'Bombay';` cleanly fixes all matching rows in one pass.
+- **The Omitted-`WHERE` Horror Story:** Running `UPDATE customers SET contact_name = 'Rahul';` **without `WHERE`** silently overwrites **every customer in the entire table** to `'Rahul'`! Always run a preview `SELECT` with your exact `WHERE` first.
+- **Emptying All Rows Without Deleting the Table Structure:**
+  `DELETE FROM temp_cart;` *(or `DELETE * FROM temp_cart;` in MS Access)* removes every row while keeping the columns, data types, and indexes intact (`DROP TABLE` deletes the table itself!).
+
+---
+
+## 6. Try `COUNT(DISTINCT)`, Spaced Aliases & 3-Table Joins Live!
+
+<SqlTryIt
+  title="Syntax Mastery Lab — Indian Shop Orders, Customers & Couriers"
+  setupSql={`
+    CREATE TABLE customers (
+      customer_id INTEGER PRIMARY KEY,
+      customer_name TEXT,
+      street TEXT,
+      city TEXT,
+      pincode TEXT
+    );
+    CREATE TABLE shippers (
+      shipper_id INTEGER PRIMARY KEY,
+      courier_name TEXT,
+      helpline TEXT
+    );
+    CREATE TABLE orders (
+      order_id INTEGER PRIMARY KEY,
+      customer_id INTEGER,
+      shipper_id INTEGER,
+      amount REAL
+    );
+    INSERT INTO customers VALUES
+      (1, 'Aarav Kirana', '14 MG Road', 'Bengaluru', '560001'),
+      (2, 'Meera Silks', '88 T Nagar', 'Chennai', '600017'),
+      (3, 'Rohan Electronics', '22 FC Road', 'Pune', '411004'),
+      (4, 'Priya Organics', '5 Indiranagar', 'Bengaluru', '560038');
+    INSERT INTO shippers VALUES
+      (10, 'Delhivery Express', '1800-103-1001'),
+      (20, 'BlueDart Air', '1860-233-1234');
+    INSERT INTO orders VALUES
+      (501, 1, 10, 4200),
+      (502, 2, 20, 7850),
+      (503, 3, 10, 1950),
+      (504, 4, 20, 3100);
+  `}
+  initialSql={`SELECT
+  COUNT(DISTINCT city) AS "Unique Cities (Standard)",
+  (SELECT COUNT(*) FROM (SELECT DISTINCT city FROM customers)) AS "MS Access Workaround"
+FROM customers;`}
+  presets={[
+    {
+      label: "COUNT(DISTINCT) vs Workaround",
+      sql: `SELECT\n  COUNT(DISTINCT city) AS "Unique Cities (Standard)",\n  (SELECT COUNT(*) FROM (SELECT DISTINCT city FROM customers)) AS "MS Access Workaround"\nFROM customers;`
+    },
+    {
+      label: "Spaced Alias + Concatenation",
+      sql: `SELECT\n  customer_name AS "Shop Name",\n  street || ', ' || city || ' - ' || pincode AS "Full Shipping Address"\nFROM customers\nORDER BY customer_name;`
+    },
+    {
+      label: "3-Table JOIN (Orders + Buyers + Couriers)",
+      sql: `SELECT\n  o.order_id AS "Order #",\n  c.customer_name AS "Customer Name",\n  c.city AS "City",\n  s.courier_name AS "Courier Partner",\n  o.amount AS "Bill INR"\nFROM orders AS o\nINNER JOIN customers AS c ON o.customer_id = c.customer_id\nINNER JOIN shippers  AS s ON o.shipper_id  = s.shipper_id\nORDER BY o.amount DESC;`
+    },
+    {
+      label: "DELETE All Rows vs Keeping Schema",
+      sql: `DROP TABLE IF EXISTS temp_cart;\nCREATE TABLE temp_cart AS SELECT order_id, amount FROM orders;\nDELETE FROM temp_cart;\nSELECT COUNT(*) AS rows_left_after_delete FROM temp_cart;`
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- SQL keywords are case-insensitive (`SELECT` = `select`), and semicolons `;` separate multiple statements cleanly.
+- Use **`COUNT(DISTINCT col)`** everywhere modern SQL runs, or a subquery `COUNT(*)` over `SELECT DISTINCT` in MS Access.
+- Quote spaced aliases with **`"..."`** (or **`[...]`** in SQL Server/Access), use short table aliases (`c`, `o`, `s`), and never run `UPDATE` or `DELETE` without checking your `WHERE` condition first!

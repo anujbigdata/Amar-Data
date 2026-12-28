@@ -1,0 +1,78 @@
+{
+  "title": "Day 47: SQL Keywords Reference & Cross-Dialect Syntax Dictionary",
+  "description": "Test dialect-specific SQL keyword commands including ALTER COLUMN, ALTER VIEW, EXEC vs CALL, ROWNUM, TRUNCATE TABLE, and DROP DEFAULT.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 9,
+  "moduleTitle": "SQL Syntax Polish & Complete Dialect References",
+  "lessonNumber": 47,
+  "lessonSlug": "day-47-sql-keywords-reference-and-dialects",
+  "questions": [
+    {
+      "id": "d47-q1",
+      "question": "You want to change a column's data type from `DATE` to `YEAR` inside an existing table. Which keyword works in **SQL Server / MS Access** vs **MySQL**?",
+      "options": [
+        "SQL Server/Access: `ALTER TABLE emp ALTER COLUMN BirthDate YEAR;` | MySQL: `MODIFY COLUMN`",
+        "Both strictly require dropping and recreating the table",
+        "SQL Server uses `CHANGE TYPE`, MySQL uses `SET COLUMN`",
+        "Both use `UPDATE COLUMN`"
+      ],
+      "correctIndex": 0,
+      "explanation": "W3Schools' `ALTER COLUMN` reference highlights SQL Server / MS Access syntax (`ALTER TABLE ... ALTER COLUMN ...`), while MySQL uses `MODIFY COLUMN` and Oracle uses `MODIFY`."
+    },
+    {
+      "id": "d47-q2",
+      "question": "How do you update an existing SQL View definition in **SQL Server** compared to **MySQL / Oracle**?",
+      "options": [
+        "SQL Server uses `ALTER VIEW view_name AS ...;` while MySQL/Oracle use `CREATE OR REPLACE VIEW view_name AS ...;`",
+        "Both use `UPDATE VIEW`",
+        "SQL Server uses `REPLACE VIEW`, MySQL uses `EDIT VIEW`",
+        "Views can never be modified after creation"
+      ],
+      "correctIndex": 0,
+      "explanation": "`ALTER VIEW` is SQL Server's reserved keyword for modifying a view's `SELECT` definition; MySQL and Oracle provide `CREATE OR REPLACE VIEW`."
+    },
+    {
+      "id": "d47-q3",
+      "question": "Which keyword executes a Stored Procedure in **SQL Server**, vs which one executes it in **MySQL**?",
+      "options": [
+        "SQL Server: `RUN` | MySQL: `START`",
+        "SQL Server: `EXEC` (or `EXECUTE`) | MySQL: `CALL`",
+        "SQL Server: `DO` | MySQL: `GO`",
+        "SQL Server: `TRIGGER` | MySQL: `OPEN`"
+      ],
+      "correctIndex": 1,
+      "explanation": "In T-SQL (SQL Server), stored procedures run via `EXEC proc_name;`, whereas MySQL and PostgreSQL use `CALL proc_name();`."
+    },
+    {
+      "id": "d47-q4",
+      "question": "In older **Oracle** databases (before `FETCH FIRST`), which keyword restricts the maximum number of returned rows in `WHERE`?",
+      "options": [
+        "`SELECT TOP`",
+        "`LIMIT`",
+        "`ROWNUM`",
+        "`MAXROWS`"
+      ],
+      "correctIndex": 2,
+      "explanation": "Classic Oracle uses `WHERE ROWNUM <= N`, SQL Server uses `SELECT TOP N`, and MySQL/PostgreSQL/SQLite use `LIMIT N`."
+    },
+    {
+      "id": "d47-q5",
+      "question": "If a colleague foolishly named a column `group` (a SQL reserved keyword!), what is the cleanest long-term fix and quick workaround?",
+      "options": [
+        "Rename it clearly (e.g., `customer_group`), or quote it safely (`\"group\"` in ANSI/Postgres/SQLite, `` `group` `` in MySQL, `[group]` in SQL Server)",
+        "Add `KEYWORD` before every query",
+        "Use `GROUP` in all caps so SQL knows it's a column",
+        "Leave it unquoted; SQL always guesses correctly"
+      ],
+      "correctIndex": 0,
+      "explanation": "Unquoted reserved keywords break SQL parsers (`GROUP BY` confusion). Either quote identifiers cleanly or avoid reserved names altogether."
+    }
+  ]
+}

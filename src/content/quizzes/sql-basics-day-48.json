@@ -1,0 +1,78 @@
+{
+  "title": "Day 48: MySQL Extended Functions Reference",
+  "description": "Test MySQL built-in reference functions beyond core notes: CONCAT_WS, SUBSTRING_INDEX, FIND_IN_SET, FIELD, GREATEST/LEAST, DIV, DATE_FORMAT, STR_TO_DATE, LAST_DAY & BIN.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 9,
+  "moduleTitle": "SQL Syntax Polish & Complete Dialect References",
+  "lessonNumber": 48,
+  "lessonSlug": "day-48-mysql-extended-functions-reference",
+  "questions": [
+    {
+      "id": "d48-q1",
+      "question": "What does `SELECT SUBSTRING_INDEX('aarav@swiggy.in', '@', -1);` return in MySQL?",
+      "options": [
+        "`aarav`",
+        "`swiggy.in`",
+        "`@swiggy.in`",
+        "An error because negative counts aren't allowed"
+      ],
+      "correctIndex": 1,
+      "explanation": "In MySQL, a positive count returns everything to the **left** of the delimiter, while a negative count (`-1`) counts from the right and returns `'swiggy.in'`!"
+    },
+    {
+      "id": "d48-q2",
+      "question": "Why do MySQL developers prefer `CONCAT_WS('-', '+91', middle_name, phone)` over plain `CONCAT()` when `middle_name` could be `NULL`?",
+      "options": [
+        "`CONCAT_WS()` automatically skips `NULL` values instead of turning the entire output into `NULL`",
+        "`CONCAT_WS()` runs twice as fast only on numeric columns",
+        "`CONCAT_WS()` sorts words alphabetically",
+        "`CONCAT()` cannot join more than 2 strings"
+      ],
+      "correctIndex": 0,
+      "explanation": "`CONCAT()` returns `NULL` if *any* argument is `NULL`, whereas `CONCAT_WS(separator, ...)` inserts the separator between non-NULL values and skips `NULL` cleanly."
+    },
+    {
+      "id": "d48-q3",
+      "question": "What is the key difference between MySQL **`GREATEST(a, b, c)`** and **`MAX(col)`**?",
+      "options": [
+        "`GREATEST` compares columns **horizontally on a single row** (`a, b, c`), while `MAX` aggregates **vertically across rows**",
+        "`MAX` works only on strings",
+        "`GREATEST` ignores `NULL` values while `MAX` returns `NULL`",
+        "They are exact aliases for the same aggregate function"
+      ],
+      "correctIndex": 0,
+      "explanation": "`GREATEST(col1, col2, col3)` finds the largest value across arguments in the same row (returning `NULL` if any argument is `NULL`), while `MAX(col)` aggregates down multiple rows."
+    },
+    {
+      "id": "d48-q4",
+      "question": "Which MySQL function calculates the **final calendar date of the month** (for example returning `'2024-02-29'` in a leap year from `'2024-02-10'`)?",
+      "options": [
+        "`MONTH_END()`",
+        "`LAST_DAY()`",
+        "`EOMONTH_MYSQL()`",
+        "`PERIOD_ADD()`"
+      ],
+      "correctIndex": 1,
+      "explanation": "MySQL's `LAST_DAY(date)` extracts the final calendar day of that month, handling 28, 29, 30, and 31-day months automatically."
+    },
+    {
+      "id": "d48-q5",
+      "question": "For a Hindi string `'डाटा'` (or `'नमस्ते'`), why does MySQL **`LENGTH()`** return a larger number than **`CHAR_LENGTH()`**?",
+      "options": [
+        "`LENGTH()` counts UTF-8 **bytes** (3–4 bytes per non-ASCII character), whereas `CHAR_LENGTH()` counts actual **characters**",
+        "`CHAR_LENGTH()` ignores vowels",
+        "`LENGTH()` adds 10 extra header bytes",
+        "`CHAR_LENGTH()` only works on English letters"
+      ],
+      "correctIndex": 0,
+      "explanation": "In MySQL, `LENGTH()` returns byte length while `CHAR_LENGTH()` (and `CHARACTER_LENGTH()`) counts human-readable characters."
+    }
+  ]
+}

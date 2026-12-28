@@ -1,0 +1,195 @@
+---
+title: "Day 1: Data, Database, DBMS, RDBMS & SQL in Simple Words"
+description: "Start from zero: understand what data is, how databases organize facts, how DBMS performs CRUD operations, and how SQL communicates with an RDBMS."
+pubDate: "2026-12-14"
+author: "Anuj Singh"
+tags: ["sql-basics", "dbms", "rdbms", "crud"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "5 min read"
+course: "sql-basics"
+moduleNumber: 1
+moduleTitle: "Database & ER Modeling Foundations"
+lessonNumber: 1
+---
+
+This is **Day 1 of SQL**. We will start from the very basics, so you do not need any prior technical background before reading.
+
+Today we will understand:
+
+- Data
+- Database
+- Database Management System (DBMS)
+- Relational Database Management System (RDBMS)
+- Structured Query Language (SQL)
+
+## What is Data?
+
+**Data** means a collection of facts. It can be numbers, words, measurements, observations, or simple descriptions of something.
+
+Think of a school admission form. You fill in your name, age, address, height, and last year's marks. Every one of those pieces of information is data.
+
+## So Much Data, Every Minute
+
+A huge amount of data is created every single minute across apps and platforms: uploading videos on YouTube, sending WhatsApp messages, ordering products on Amazon, or joining Zoom calls.
+
+Take a single food order on Swiggy. It records your name, delivery address, the dishes you ordered, the total bill amount, and the order timestamp. Imagine millions of people placing orders around lunchtime.
+
+Where does all of this data go? It is stored inside a **database**.
+
+## What is a Database?
+
+A **database** is an organised collection of information, usually stored in a computer system. Because the data is arranged cleanly, software can find, filter, and use it in milliseconds.
+
+The contact list in your phone is an everyday example: every friend's name and phone number live in one place. You type `"Mummy"` and the number appears instantly. Imagine trying to find that same number across loose scraps of paper scattered around the house.
+
+## How is All This Data Managed? (CRUD & DBMS)
+
+Managing data mainly comes down to four operations called **CRUD**. Here is how each one works in your phone contacts:
+
+- **Create:** Add new data (saving a new friend's phone number).
+- **Read:** View existing data (searching for a contact and reading their number).
+- **Update:** Change existing data (editing a contact when your friend gets a new number).
+- **Delete:** Remove data (deleting an old contact you no longer need).
+
+The software that performs these operations for a database is called a **Database Management System (DBMS)**.
+
+<ConstraintSimulator
+  title="Interactive Phone Contacts CRUD Simulator"
+  subtitle="Click Create, Read, Update, or Delete below to see how a DBMS manages your phone contacts in real time."
+  columns={["contact_id", "name", "phone"]}
+  initialRows={[
+    ["1", "Mummy", "+91-98765-11111"],
+    ["2", "Priya", "+91-98765-22222"]
+  ]}
+  actions={[
+    {
+      id: "read",
+      label: "Read (Search 'Mummy')",
+      sqlCommand: "SELECT name, phone FROM contacts WHERE name = 'Mummy';",
+      allowed: true,
+      outputMessage: "1 row found instantly",
+      explanation: "READ retrieves existing records without modifying stored data—just like typing 'Mummy' in your phone search bar.",
+      resultingRows: [["1", "Mummy", "+91-98765-11111"]]
+    },
+    {
+      id: "create",
+      label: "Create (Save 'Rahul')",
+      sqlCommand: "INSERT INTO contacts (contact_id, name, phone) VALUES (3, 'Rahul', '+91-98765-33333');",
+      allowed: true,
+      outputMessage: "Query OK — 1 new contact saved",
+      explanation: "CREATE adds a brand-new row into the database table when you save a new friend's number.",
+      resultingRows: [
+        ["1", "Mummy", "+91-98765-11111"],
+        ["2", "Priya", "+91-98765-22222"],
+        ["3", "Rahul", "+91-98765-33333"]
+      ]
+    },
+    {
+      id: "update",
+      label: "Update (Change Priya's Number)",
+      sqlCommand: "UPDATE contacts SET phone = '+91-99999-88888' WHERE name = 'Priya';",
+      allowed: true,
+      outputMessage: "Query OK — Priya's number updated",
+      explanation: "UPDATE modifies an existing value when a friend changes their SIM card, leaving everyone else untouched.",
+      resultingRows: [
+        ["1", "Mummy", "+91-98765-11111"],
+        ["2", "Priya", "+91-99999-88888"]
+      ]
+    },
+    {
+      id: "delete",
+      label: "Delete (Remove Old Contact)",
+      sqlCommand: "DELETE FROM contacts WHERE contact_id = 2;",
+      allowed: true,
+      outputMessage: "Query OK — 1 row deleted",
+      explanation: "DELETE removes records you no longer want to keep in the table.",
+      resultingRows: [["1", "Mummy", "+91-98765-11111"]]
+    }
+  ]}
+/>
+
+<Callout type="tip" title="The Librarian Analogy">
+  Think of a library: the <strong>books</strong> are the data, the <strong>library</strong> is the database, and the <strong>DBMS</strong> is the librarian. You ask the librarian for a book, and the librarian finds it, logs new arrivals, updates records, or removes damaged copies.
+</Callout>
+
+## How is the Data Arranged?
+
+Relational databases store data inside **tables**. A table has **rows** and **columns**, just like an attendance register in school.
+
+Suppose three people create an account on an app, providing their name, username, email ID, and password:
+
+| Name | Username | Email ID | Password |
+| --- | --- | --- | --- |
+| Priya | priya_p | priya@example.com | `********` |
+| Rahul | rahul_r | rahul@example.com | `********` |
+| Imran | imran_i | imran@example.com | `********` |
+
+- Each **row** holds all the details of one person.
+- Each **column** holds one specific type of detail (for example, all email IDs).
+
+<Callout type="note" title="Security Note on Passwords">
+  A well-built application never stores your password in plain text as you typed it. Instead, it saves a scrambled cryptographic representation called a <strong>hash</strong>.
+</Callout>
+
+Tables help us in two major ways:
+
+1. A large, confusing pile of information becomes structured and easy to understand.
+2. Even with millions of records, individual items remain fast to read and locate—just like checking a marks register versus digging through a loose stack of answer sheets.
+
+## What is an RDBMS?
+
+A database that organizes data into tables with relationships is called a **relational database**, and the software managing it is a **Relational Database Management System (RDBMS)**.
+
+Well-known RDBMS platforms include **MySQL**, **PostgreSQL**, **Oracle Database**, and **Microsoft SQL Server**.
+
+## What is SQL?
+
+**SQL** stands for **Structured Query Language**. It is the standard language designed to interact with relational databases and fetch or modify exactly the information you need.
+
+<MermaidBlock
+  caption="How an application communicates with an RDBMS using SQL"
+  chart={`flowchart LR
+  App["Application (Mobile / Web)"] -->|Sends SQL Query| RDBMS["RDBMS (MySQL / PostgreSQL)"]
+  RDBMS -->|Returns Result Rows| App`}
+/>
+
+When you open a shopping app and tap **My Orders**, the app sends a SQL request behind the scenes asking the database for *your* orders only, and displays the returned rows on your screen.
+
+## Why is it Called Structured Query Language?
+
+- **Structured:** SQL works with an RDBMS, where data is stored in a structured table format (rows and columns).
+- **Query:** A query is a question or request sent to the database.
+- **Language:** We write requests using fixed keywords and grammar rules that the database engine understands.
+
+<ConceptCards
+  title="Day 1 Flashcards: Tap to Review Real-Life Analogies"
+  subtitle="Test yourself before scrolling to the 5 quiz questions below."
+  cards={[
+    {
+      term: "Data",
+      badge: "Raw Facts",
+      summary: "Individual facts, numbers, words, or measurements before organization.",
+      example: "Your name, height, and marks written on a college admission form."
+    },
+    {
+      term: "Database",
+      badge: "Organized Storage",
+      summary: "An organized digital collection so information can be found in milliseconds.",
+      example: "Your smartphone contact list vs. loose paper slips scattered in a room."
+    },
+    {
+      term: "DBMS & RDBMS",
+      badge: "Software Engine",
+      summary: "Software managing CRUD operations; RDBMS stores data specifically inside related tables.",
+      example: "The school librarian (DBMS), or MySQL / PostgreSQL organizing rows & columns."
+    },
+    {
+      term: "SQL",
+      badge: "Query Language",
+      summary: "The standard language an app uses to ask an RDBMS for exact data.",
+      example: "Tapping 'My Orders' on Swiggy fires a SQL request to pull only your orders."
+    }
+  ]}
+/>
+
+In **Day 2**, we will explore what goes inside a table: entities, records, attributes, and the different attribute types!

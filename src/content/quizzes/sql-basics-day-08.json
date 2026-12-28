@@ -1,0 +1,78 @@
+{
+  "title": "Day 8: INSERT, SELECT, Constraint Violations, AUTO_INCREMENT & PK Types",
+  "description": "Insert rows safely, observe NOT NULL, PRIMARY KEY, CHECK, and DEFAULT behavior in action, configure AUTO_INCREMENT, and compare Natural vs Surrogate keys.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 2,
+  "moduleTitle": "SQL Building Blocks, Keys & Table Operations",
+  "lessonNumber": 8,
+  "lessonSlug": "day-08-insert-select-constraint-violations-auto-increment",
+  "questions": [
+    {
+      "id": "d8-q1",
+      "question": "Why does `INSERT INTO student VALUES ('KATE', 3, 22, 86);` fail while `INSERT INTO student (name, s_id, age, grade) VALUES ('KATE', 3, 22, 86);` succeeds?",
+      "options": [
+        "Strings must always be placed inside single quotes in the second query only",
+        "Without a column list, values must match the exact table column order (`s_id` is an integer, not `'KATE'`)",
+        "`SELECT` must always run before `INSERT`",
+        "`KATE` is longer than 10 characters"
+      ],
+      "correctIndex": 1,
+      "explanation": "When you omit the column list in `INSERT INTO table VALUES (...)`, MySQL maps values strictly in table creation order—so trying to insert `'KATE'` into integer column `s_id` causes `ERROR 1366`. Specifying `(name, s_id, age, grade)` maps each value to the matching named column."
+    },
+    {
+      "id": "d8-q2",
+      "question": "In the `student` table where `grade` has `DEFAULT 0.0` and `age` has no `DEFAULT` and no `NOT NULL`, what happens if you insert `(7, 'BOB', 22)` without specifying `grade`?",
+      "options": [
+        "MySQL throws `ERROR 1364: Field 'grade' doesn't have a default value`",
+        "MySQL automatically sets `grade` to `0.00`",
+        "MySQL sets `grade` to `NULL`",
+        "MySQL rejects the entire `student` table"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because `grade` was defined with `DEFAULT 0.0`, omitting it inserts `0.00` instead of erroring. By contrast, omitting a nullable column with no default (like `age`) inserts `NULL`, and omitting a `NOT NULL` column with no default (like `name`) raises `ERROR 1364`."
+    },
+    {
+      "id": "d8-q3",
+      "question": "Why does `ALTER TABLE student MODIFY age TINYINT AUTO_INCREMENT;` fail with `ERROR 1075`?",
+      "options": [
+        "`TINYINT` cannot hold integers",
+        "An `AUTO_INCREMENT` column must be defined as a key (such as `PRIMARY KEY`), and only one auto column is allowed per table",
+        "`AUTO_INCREMENT` only works on `VARCHAR` columns",
+        "Because the table already contains rows"
+      ],
+      "correctIndex": 1,
+      "explanation": "In MySQL, `AUTO_INCREMENT` can only be applied to an indexed key column (typically the `PRIMARY KEY`), and there can be at most one `AUTO_INCREMENT` column per table (`s_id` already holds it)."
+    },
+    {
+      "id": "d8-q4",
+      "question": "If `s_id` is `AUTO_INCREMENT` and currently ends at 9, and you explicitly insert a row with `s_id = 101`, what `s_id` will the NEXT insert (omitting `s_id`) receive?",
+      "options": [
+        "`10`",
+        "`100`",
+        "`102`",
+        "`1`"
+      ],
+      "correctIndex": 2,
+      "explanation": "Inserting an explicit higher key like `101` resets the auto-increment counter forward so the next row inserted without specifying `s_id` automatically receives `102`."
+    },
+    {
+      "id": "d8-q5",
+      "question": "Which is an example of a **Natural Key** vs. a **Surrogate Key**?",
+      "options": [
+        "Natural Key: `AUTO_INCREMENT student_id`; Surrogate Key: Email address",
+        "Natural Key: Email or SSN (real-world unique attribute); Surrogate Key: `AUTO_INCREMENT student_id` (system-generated)",
+        "Both are always generated automatically by `AUTO_INCREMENT`",
+        "Neither can be used as a `PRIMARY KEY`"
+      ],
+      "correctIndex": 1,
+      "explanation": "A **Natural Key** is a real-world unique attribute (like Email or SSN) that is not auto-generated, whereas a **Surrogate Key** is an artificial identifier generated programmatically or via `AUTO_INCREMENT` (like `student_id`)."
+    }
+  ]
+}

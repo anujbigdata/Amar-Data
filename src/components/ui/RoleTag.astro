@@ -1,0 +1,20 @@
+---
+import { ROLE_MAP, type RoleId } from '../../config/site';
+
+interface Props {
+  role: RoleId;
+  compact?: boolean;
+}
+
+const { role, compact = false } = Astro.props;
+const meta = ROLE_MAP[role];
+---
+
+<span
+  class:list={[
+    'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
+    meta.badgeColor,
+  ]}
+>
+  {compact ? meta.shortLabel : meta.title}
+</span>

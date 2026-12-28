@@ -1,0 +1,114 @@
+---
+title: "Day 35: Combining Result Sets Vertically with UNION & UNION ALL"
+description: "Stack results from two or more SELECT queries together cleanly, understand UNION deduplication vs fast UNION ALL duplicates, label source rows, and sort combined outputs."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "union", "union-all", "set-operations"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 7
+moduleTitle: "Advanced Querying — Sorting, Sets, Windows & Table Copying"
+lessonNumber: 35
+---
+
+Think carefully about the difference between a **JOIN** (Day 32) and **`UNION`**:
+- **`JOIN`** glues columns **side-by-side** (widening a row with Employee + Department columns).
+- **`UNION`** stacks rows **top-to-bottom** (making one longer list out of two similar tables)!
+
+For instance, suppose your startup has a `customers` table and a `suppliers` table, and your logistics manager says: *"Give me ONE combined city directory covering every Customer AND every Supplier so our courier partner knows all pickup/delivery cities!"*
+
+---
+
+## 1. The 3 Strict Rules Before Stacking Queries
+
+To glue Query A and Query B vertically with **`UNION`** or **`UNION ALL`**, both `SELECT` statements MUST match on three rules:
+1. **Same number of columns** (e.g., 3 columns above `UNION`, 3 columns below `UNION`).
+2. **Same column order** (`city` matches `city`, `state` matches `state` — don't accidentally put `city` over `pincode`!).
+3. **Compatible data types** (text lined up under text, numbers under numbers).
+
+*(Bonus tip: Output column names come strictly from the **first `SELECT`** statement, and any final `ORDER BY` belongs once at the very **bottom** of the whole `UNION`!)*
+
+---
+
+## 2. `UNION` vs `UNION ALL` (Deduplicate vs Keep All)
+
+| Operator | Duplicate Rows | Performance | Best Real-Life Use Case |
+| --- | --- | --- | --- |
+| **`UNION`** | **Automatically removed** (`DISTINCT`) | Slightly slower (database must sort/hash to spot duplicates) | *"List unique cities where we have customers OR suppliers."* |
+| **`UNION ALL`** | **Kept** (all rows from both tables included) | **Faster!** No duplicate check needed | *"Combine January Orders + February Orders into one ledger (we want every transaction even on matching cities!)"* |
+
+---
+
+## 3. Labeling Every Row's Source (`'Customer' AS contact_type`)
+
+When stacking two tables into one directory, how do you remember whether **"Ananya Sharma"** came from `customers` or `suppliers`? Add a literal label column!
+
+```sql
+SELECT 'Customer' AS contact_type, contact_name, city, country
+FROM customers
+UNION
+SELECT 'Supplier', contact_name, city, country
+FROM suppliers
+ORDER BY contact_type, contact_name;
+```
+Look how clean that is: the alias `'Customer' AS contact_type` names the column once at the top, and `'Supplier'` tags every row coming from the second table!
+
+<Callout type="tip" title="Adding WHERE Filters Before UNION">
+  Need just Maharashtra contacts from both tables? Put <code>WHERE state = 'Maharashtra'</code> inside <strong>both</strong> <code>SELECT</code> blocks before stacking them with <code>UNION</code> or <code>UNION ALL</code>!
+</Callout>
+
+---
+
+## 4. Try Stacking `customers` & `suppliers` Live
+
+Notice below how **Mumbai** and **Bengaluru** appear in *both* `customers` and `suppliers` — run **`UNION`** vs **`UNION ALL`** side by side to watch duplicates appear and disappear!
+
+<SqlTryIt
+  title="Interactive Lab — UNION vs UNION ALL on Indian Customers & Suppliers"
+  description="Compare unique city directories (UNION) vs full un-deduplicated logs (UNION ALL), filter by state, and tag source rows."
+  setupSql={`
+CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT, state TEXT);
+INSERT INTO customers VALUES
+  (1, 'Aarav Mehta',   'Mumbai',    'Maharashtra'),
+  (2, 'Priya Iyer',    'Bengaluru', 'Karnataka'),
+  (3, 'Rohan Kulkarni','Pune',      'Maharashtra');
+
+CREATE TABLE suppliers (id INTEGER PRIMARY KEY, name TEXT, city TEXT, state TEXT);
+INSERT INTO suppliers VALUES
+  (1, 'Sahyadri Foods', 'Mumbai',    'Maharashtra'),
+  (2, 'Deccan Spices',  'Bengaluru', 'Karnataka'),
+  (3, 'Narmada Traders','Indore',    'Madhya Pradesh');
+  `}
+  initialSql={`SELECT city, state FROM customers\nUNION\nSELECT city, state FROM suppliers\nORDER BY city;`}
+  presets={[
+    {
+      label: "UNION (Unique Cities Only -> 4 Rows)",
+      sql: "SELECT city, state FROM customers\nUNION\nSELECT city, state FROM suppliers\nORDER BY city;",
+      note: "Mumbai and Bengaluru appear only ONCE each because UNION removes duplicate rows."
+    },
+    {
+      label: "UNION ALL (Keeps Duplicates -> 6 Rows)",
+      sql: "SELECT city, state FROM customers\nUNION ALL\nSELECT city, state FROM suppliers\nORDER BY city;",
+      note: "Returns all 6 rows cleanly without paying duplicate-removal cost!"
+    },
+    {
+      label: "Tagged Directory ('Customer' vs 'Supplier')",
+      sql: "SELECT 'Customer' AS contact_type, name, city, state FROM customers\nUNION\nSELECT 'Supplier', name, city, state FROM suppliers\nORDER BY contact_type, name;",
+      note: "Adds a custom 'contact_type' label column using only the first SELECT's alias."
+    },
+    {
+      label: "WHERE Inside Both Blocks (Maharashtra)",
+      sql: "SELECT 'Customer' AS role, name, city FROM customers WHERE state = 'Maharashtra'\nUNION ALL\nSELECT 'Supplier', name, city FROM suppliers WHERE state = 'Maharashtra'\nORDER BY city;",
+      note: "Filters each table independently before stacking Maharashtra contacts."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `UNION` stacks rows vertically and removes duplicates; `UNION ALL` stacks rows vertically and keeps **every** row (faster when duplicates are expected or wanted!).
+- Every `SELECT` inside `UNION` / `UNION ALL` must return the **exact same number and order of compatible columns**.
+- Output headings come from the **first `SELECT`**, and `ORDER BY` sits once at the **very bottom**.

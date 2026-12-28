@@ -1,0 +1,204 @@
+---
+title: "Day 10: UPDATE, DELETE, ALTER & Comparing DELETE vs TRUNCATE vs DROP"
+description: "Modify single or multiple columns with UPDATE, remove rows safely with DELETE, drop columns with ALTER TABLE, and understand DELETE vs TRUNCATE vs DROP."
+pubDate: "2026-12-23"
+author: "Anuj Singh"
+tags: ["sql-basics", "update", "delete", "truncate", "drop", "alter-table"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "7 min read"
+course: "sql-basics"
+moduleNumber: 2
+moduleTitle: "SQL Building Blocks, Keys & Table Operations"
+lessonNumber: 10
+---
+
+Today we bring together everyday **DML** (`UPDATE`, `DELETE`) and **DDL** (`ALTER`, `TRUNCATE`, `DROP`) operations and compare the three ways to remove data or tables in SQL.
+
+Starting `student` table:
+
+| s_id | name | age | grade |
+| --- | --- | --- | --- |
+| 1 | John | 21 | 72 |
+| 2 | Mike | 20 | 68 |
+| 3 | Kate | 22 | 86 |
+| 4 | Andy | 21 | 94 |
+
+---
+
+## 1. The `UPDATE` Query
+
+`UPDATE` modifies values in one or more columns of existing rows:
+
+```sql
+UPDATE table_name
+SET column_name = new_value
+[WHERE condition];
+```
+
+<Callout type="warning" title="Always Watch Your WHERE Clause">
+  <code>WHERE</code> is technically optional in <code>UPDATE</code> and <code>DELETE</code>—if you omit it, SQL updates or deletes <strong>every single row</strong> in the table!
+</Callout>
+
+### Practical `UPDATE` Scenarios
+
+- **Scenario 1 — Update rows matching a range:**
+  ```sql
+  UPDATE student SET grade = 90 WHERE grade > 80;
+  -- Kate (86 -> 90) and Andy (94 -> 90) are updated
+  ```
+
+- **Scenario 2 — Update rows matching an exact value:**
+  ```sql
+  UPDATE student SET grade = 70 WHERE grade = 68;
+  -- Mike's grade updates from 68 to 70
+  ```
+
+- **Scenario 3 — Update a specific row by Primary Key:**
+  ```sql
+  UPDATE student SET grade = 90 WHERE s_id = 1;
+  -- John's grade updates from 72 to 90
+  ```
+
+- **Scenario 4 — Update multiple columns at once:**
+  ```sql
+  UPDATE student
+  SET name = 'Alex', age = 23
+  WHERE s_id = 3;
+  -- Student 3 becomes Alex, age 23
+  ```
+
+- **Scenario 5 — Clear a single cell value to `NULL`:**
+  ```sql
+  UPDATE student SET age = NULL WHERE s_id = 2;
+  -- Keeps Mike's row, clears only Mike's age
+  ```
+
+---
+
+## 2. The `DELETE` Query
+
+`DELETE` removes existing **rows** from a table:
+
+```sql
+DELETE FROM table_name WHERE condition;
+```
+
+- **Scenario 1 — Delete a single student by ID:**
+  ```sql
+  DELETE FROM student WHERE s_id = 4;
+  -- Removes Andy's row; students 1, 2, 3 remain
+  ```
+
+- **Scenario 2 — Compound condition (`AND`):**
+  ```sql
+  DELETE FROM student WHERE s_id = 3 AND age = 22;
+  ```
+  Since student 3 (`Alex`) now has `age = 23`, no row matches both conditions, so **0 rows are affected**.
+
+---
+
+## 3. Removing a Column with `ALTER TABLE`
+
+```sql
+ALTER TABLE student DROP grade;
+```
+
+Inspecting `SELECT * FROM student;` afterward shows only `s_id`, `name`, and `age`.
+
+---
+
+## 4. `DELETE` vs. `TRUNCATE` vs. `DROP`
+
+One of the most common SQL interview questions is knowing the exact difference between these three commands:
+
+| Comparison | `DELETE` | `TRUNCATE TABLE` | `DROP TABLE` |
+| --- | --- | --- | --- |
+| **Language Category** | **DML** (Data Manipulation) | **DDL** (Data Definition) | **DDL** (Data Definition) |
+| **What It Removes** | Selected rows (or all rows) | All rows in the table | Both all rows **and** the table structure |
+| **Supports `WHERE`?** | Yes (`WHERE col = val`) | No | No |
+| **Speed & Overhead** | Slower on large tables (scans & logs per row) | Faster (locks & resets table with minimal logging) | Fast (drops table metadata & storage) |
+| **Table Still Exists?** | Yes | Yes (empty table ready for inserts) | No |
+
+```sql
+-- Remove filtered rows
+DELETE FROM student WHERE s_id = 2;
+
+-- Remove all rows quickly while keeping the table schema
+TRUNCATE TABLE student;
+
+-- Permanently remove the table structure and everything inside it
+DROP TABLE student;
+```
+
+<ConstraintSimulator
+  title="Interactive Comparator: DELETE vs TRUNCATE vs DROP"
+  subtitle="Click each command to see the difference in rows, table survival, and rollback/logging behavior."
+  columns={["s_id", "name", "age", "grade"]}
+  initialRows={[
+    ["1", "John", "21", "72"],
+    ["2", "Mike", "20", "68"],
+    ["3", "Kate", "22", "86"],
+    ["4", "Andy", "21", "94"]
+  ]}
+  actions={[
+    {
+      id: "delete-where",
+      label: "DELETE WHERE s_id = 4",
+      sqlCommand: "DELETE FROM student WHERE s_id = 4;",
+      allowed: true,
+      outputMessage: "DML • 1 row deleted (WHERE supported; table schema intact)",
+      explanation: "DELETE removes only matching rows and logs each deletion. Rows 1, 2, 3 and the table structure stay intact.",
+      resultingRows: [
+        ["1", "John", "21", "72"],
+        ["2", "Mike", "20", "68"],
+        ["3", "Kate", "22", "86"]
+      ]
+    },
+    {
+      id: "truncate",
+      label: "TRUNCATE TABLE student",
+      sqlCommand: "TRUNCATE TABLE student;",
+      allowed: true,
+      outputMessage: "DDL • All rows wiped rapidly (Table structure stays ready!)",
+      explanation: "TRUNCATE deletes all rows without a WHERE clause using minimal logging, leaving an empty table ready for new INSERTs.",
+      resultingRows: []
+    },
+    {
+      id: "drop",
+      label: "DROP TABLE student",
+      sqlCommand: "DROP TABLE student;",
+      allowed: false,
+      outputMessage: "DDL • Table & data permanently removed (ERROR 1146 if queried!)",
+      explanation: "DROP removes both all rows AND the table definition itself—running SELECT * FROM student afterward causes an 'Unknown table' error.",
+      resultingRows: []
+    }
+  ]}
+/>
+
+<SqlTryIt
+  title="Try It Live: Practice UPDATE & DELETE Safely"
+  description="Test updating grades, clearing a cell to NULL, or deleting a student row live in your browser."
+  setupSql={`CREATE TABLE student (
+    s_id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    age INTEGER,
+    grade INTEGER
+  );
+  INSERT INTO student VALUES
+    (1, 'John', 21, 72),
+    (2, 'Mike', 20, 68),
+    (3, 'Kate', 22, 86),
+    (4, 'Andy', 21, 94);`}
+  initialSql={`UPDATE student SET grade = 90 WHERE grade > 80;
+SELECT * FROM student;`}
+  presets={[
+    { label: "UPDATE grade > 80 -> 90", sql: "UPDATE student SET grade = 90 WHERE grade > 80;\nSELECT * FROM student;", note: "Kate (86) and Andy (94) both update to 90!" },
+    { label: "UPDATE Multiple Columns", sql: "UPDATE student SET name = 'Alex', age = 23 WHERE s_id = 3;\nSELECT * FROM student;", note: "Updates both name and age for student 3 in a single statement." },
+    { label: "Clear Cell to NULL", sql: "UPDATE student SET age = NULL WHERE s_id = 2;\nSELECT * FROM student;", note: "Keeps Mike's row while clearing only his age to NULL." },
+    { label: "DELETE s_id = 4", sql: "DELETE FROM student WHERE s_id = 4;\nSELECT * FROM student;", note: "Deletes Andy's row cleanly while keeping students 1, 2, 3." }
+  ]}
+/>
+
+<Callout type="tip" title="Course Milestone Complete!">
+  Congratulations on completing all 10 days of the SQL Basics track! Test your knowledge with the 5 questions below, then try writing live queries in our interactive SQL Playgrounds.
+</Callout>

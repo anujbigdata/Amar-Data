@@ -1,0 +1,78 @@
+{
+  "title": "Day 13: Keyword Operators — DISTINCT, BETWEEN, IN & IS NULL",
+  "description": "Remove duplicates with DISTINCT, test inclusive ranges with BETWEEN ... AND, replace long OR chains with IN, and detect missing values accurately using IS NULL.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 3,
+  "moduleTitle": "Filtering, Concatenation & Query Operators",
+  "lessonNumber": 13,
+  "lessonSlug": "day-13-keyword-operators-distinct-between-in-null",
+  "questions": [
+    {
+      "id": "d13-q1",
+      "question": "Are the boundary values `40000` and `70000` included when you write `WHERE salary BETWEEN 40000 AND 70000`?",
+      "options": [
+        "No, `BETWEEN` excludes both boundary values",
+        "Only the lower value `40000` is included",
+        "Yes — `BETWEEN` is inclusive on both ends (equivalent to `salary >= 40000 AND salary <= 70000`)",
+        "Only when combined with `DISTINCT`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`BETWEEN a AND b` is always **inclusive** (`>= a AND <= b`). Both endpoints match if they exist in the table."
+    },
+    {
+      "id": "d13-q2",
+      "question": "Which operator is the cleanest shorthand for writing `WHERE salary = 78000 OR salary = 42200 OR salary = 64200`?",
+      "options": [
+        "`WHERE salary BETWEEN (78000, 42200, 64200)`",
+        "`WHERE salary IN (78000, 42200, 64200)`",
+        "`WHERE DISTINCT salary = 78000`",
+        "`WHERE salary LIKE (78000, 42200, 64200)`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`IN (val1, val2, ...)` checks whether a column matches any item in a list of discrete values—much shorter and easier to read than repeated `OR` clauses."
+    },
+    {
+      "id": "d13-q3",
+      "question": "Why does `SELECT * FROM employee WHERE dept_id = NULL;` return zero rows even when some employees have `NULL` in `dept_id`?",
+      "options": [
+        "`=` only works for integers above zero",
+        "`NULL` represents 'unknown', and `unknown = unknown` evaluates to UNKNOWN rather than TRUE; you must use `IS NULL`",
+        "`NULL` rows are automatically archived",
+        "`DISTINCT` must be placed before `WHERE`"
+      ],
+      "correctIndex": 1,
+      "explanation": "Nothing in SQL is ever equal (`=`) or not-equal (`!=`) to `NULL`—not even `NULL` itself! Always write `IS NULL` or `IS NOT NULL`."
+    },
+    {
+      "id": "d13-q4",
+      "question": "What does `SELECT DISTINCT salary FROM employee;` do when Tom and Rohan both earn `84200`, and Andy and Anjel both earn `42200`?",
+      "options": [
+        "Sorts salaries highest to lowest",
+        "Removes duplicate salary values so `84200` and `42200` each appear only once",
+        "Deletes duplicate rows permanently from `employee`",
+        "Filters out `NULL` salaries"
+      ],
+      "correctIndex": 1,
+      "explanation": "`SELECT DISTINCT` deduplicates the result set in your query output without changing any rows stored in the database."
+    },
+    {
+      "id": "d13-q5",
+      "question": "Suppose `NOT BETWEEN 40000 AND 70000` is used on salaries `[42200, 64200, 78000, 84200, 98200, 124200]`. Which values are returned?",
+      "options": [
+        "Only `42200` and `64200`",
+        "`78000`, `84200`, `98200`, and `124200`",
+        "All salaries except `124200`",
+        "Zero rows because `NOT` goes after `AND`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`NOT BETWEEN 40000 AND 70000` keeps everything strictly `< 40000` or `> 70000`, returning `78000`, `84200`, `98200`, and `124200`."
+    }
+  ]
+}

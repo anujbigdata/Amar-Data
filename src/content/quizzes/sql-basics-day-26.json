@@ -1,0 +1,78 @@
+{
+  "title": "Day 26: Conversion Functions — CONVERT() & CAST() Type Casting",
+  "description": "Convert numbers to strings, parse text into DATE/TIME/DATETIME, understand the 1970 two-digit year rule, and switch types safely with CONVERT() and CAST().",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 26,
+  "lessonSlug": "day-26-conversion-functions-convert-cast",
+  "questions": [
+    {
+      "id": "d26-q1",
+      "question": "What is the main difference between implicit and explicit type conversion in SQL?",
+      "options": [
+        "Implicit happens automatically when the server coerces compatible types; explicit is when you deliberately call `CAST()` or `CONVERT()`",
+        "Explicit conversion permanently changes the column schema inside the table",
+        "Implicit conversion only works inside `DELETE` statements",
+        "`CAST()` cannot convert numbers into text"
+      ],
+      "correctIndex": 0,
+      "explanation": "Explicit conversion (`CAST(expr AS TYPE)` or MySQL `CONVERT(val, TYPE)`) tells the database engine **exactly** what data type you want rather than guessing from automatic coercion."
+    },
+    {
+      "id": "d26-q2",
+      "question": "In MySQL, why does `SELECT CONVERT(hire_date, CHAR(4)) FROM employee;` return `'2021'` instead of `'2021-01-22'`?",
+      "options": [
+        "`CHAR(4)` keeps only the **first 4 characters** (`YYYY`) when casting a date string to fixed-width `CHAR(4)`",
+        "`CONVERT` strips vowels automatically",
+        "`hire_date` only stores years",
+        "`CHAR(4)` extracts the month"
+      ],
+      "correctIndex": 0,
+      "explanation": "Specifying `CHAR(4)` limits the output string to 4 characters from the left of `'YYYY-MM-DD'`, neatly giving the 4-digit hire year (`'2021'`, `'2020'`, `'2018'`)."
+    },
+    {
+      "id": "d26-q3",
+      "question": "Under MySQL's 2-digit year rule (`70–99 -> 19xx`, `00–69 -> 20xx`), what do `CONVERT('14-12-14', DATE)` and `CONVERT('70-12-12', DATE)` return?",
+      "options": [
+        "Both become `19xx` dates",
+        "`'2014-12-14'` and `'1970-12-12'`",
+        "`'1914-12-14'` and `'2070-12-12'`",
+        "Syntax error because hyphens need 4-digit years"
+      ],
+      "correctIndex": 1,
+      "explanation": "MySQL treats two-digit years from **`70` to `99`** as the **1900s** (`1970-12-12`), and **`00` to `69`** as the **2000s** (`2014-12-14`)."
+    },
+    {
+      "id": "d26-q4",
+      "question": "Why does `SELECT CONVERT('12:12:12 21:03:06', TIME);` extract `'21:03:06'` instead of throwing an error?",
+      "options": [
+        "MySQL recognizes the space-separated `DATE TIME` pattern and pulls the **time** portion (`21:03:06`) when converting to `TIME`",
+        "It picks the larger numbers",
+        "`CONVERT` always skips the first 8 characters",
+        "Because `'12:12:12'` was valid seconds"
+      ],
+      "correctIndex": 0,
+      "explanation": "Wait carefully! Compare `CONVERT('12-12-12', TIME)` (`00:00:12`, treated as compact numeric time -> seconds!) vs `'12:12:12 21:03:06'` (interpreted as DATETIME string `'2012-12-12 21:03:06'`, from which `TIME` extracts `'21:03:06'`). Always pass unambiguous ISO `'YYYY-MM-DD HH:MM:SS'` in real code!"
+    },
+    {
+      "id": "d26-q5",
+      "question": "Between `CONVERT()` and `CAST()`, which syntax follows the **ANSI SQL standard** and works across PostgreSQL, SQLite, MySQL, and SQL Server?",
+      "options": [
+        "`CONVERT(val, type)`",
+        "`CAST(expression AS datatype)`",
+        "`TO_TYPE(val)`",
+        "`CHANGE_COL(val)`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`CAST(expression AS datatype)` is standard SQL supported everywhere (`TEXT`/`CHAR`, `INTEGER`, `REAL`, `DATE`). `CONVERT(value, type)` is MySQL-specific syntax (while SQL Server flips the parameter order to `CONVERT(type, value)`)."
+    }
+  ]
+}

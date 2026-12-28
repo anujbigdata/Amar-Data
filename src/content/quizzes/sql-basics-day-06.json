@@ -1,0 +1,78 @@
+{
+  "title": "Day 6: SQL Data Types & Constraints",
+  "description": "Master MySQL Numeric, Date & Time, and String data types along with the 7 core SQL constraints that protect data accuracy.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 2,
+  "moduleTitle": "SQL Building Blocks, Keys & Table Operations",
+  "lessonNumber": 6,
+  "lessonSlug": "day-06-sql-data-types-constraints",
+  "questions": [
+    {
+      "id": "d6-q1",
+      "question": "What is the signed vs. unsigned value range of `TINYINT` in MySQL?",
+      "options": [
+        "Signed: -32768 to 32767; Unsigned: 0 to 65535",
+        "Signed: -128 to 127; Unsigned: 0 to 255",
+        "Signed: -100 to 100; Unsigned: 0 to 200",
+        "Signed: -2147483648 to 2147483647; Unsigned: 0 to 4294967295"
+      ],
+      "correctIndex": 1,
+      "explanation": "`TINYINT` uses 1 byte, storing signed integers from `-128` to `127` or unsigned integers from `0` to `255`. `-32768` to `32767` is `SMALLINT`, and `-2147483648` to `2147483647` is `INT`."
+    },
+    {
+      "id": "d6-q2",
+      "question": "What is the main difference between `CHAR(M)` and `VARCHAR(M)`?",
+      "options": [
+        "`CHAR` stores numbers while `VARCHAR` stores dates",
+        "`CHAR(M)` stores fixed-length strings (up to 255 chars), while `VARCHAR(M)` stores variable-length strings (up to 65,535 chars)",
+        "`CHAR` allows NULLs while `VARCHAR` rejects NULLs",
+        "There is no difference in storage or maximum size"
+      ],
+      "correctIndex": 1,
+      "explanation": "`CHAR(M)` reserves a fixed length up to 255 characters, making it ideal for fixed-width codes (like country codes). `VARCHAR(M)` uses only as much length as the text requires (up to 65,535 characters/bytes)."
+    },
+    {
+      "id": "d6-q3",
+      "question": "How does `SET` differ from `ENUM` in MySQL string data types?",
+      "options": [
+        "`ENUM` lets you choose zero or more values, while `SET` allows only one value",
+        "`ENUM` restricts the cell to one value from a permitted list; `SET` allows zero, one, or multiple comma-separated values from the list",
+        "`SET` stores audio and video files",
+        "`ENUM` stores 4-digit years"
+      ],
+      "correctIndex": 1,
+      "explanation": "Both `ENUM` and `SET` restrict column values to a predefined list at table creation time, but `ENUM` picks **exactly one** value from the list, whereas `SET` can store **zero or multiple** comma-separated choices from the list."
+    },
+    {
+      "id": "d6-q4",
+      "question": "How many `UNIQUE` constraints vs. `PRIMARY KEY` constraints can a single table have?",
+      "options": [
+        "Only one `UNIQUE` and many `PRIMARY KEY`s",
+        "Many `UNIQUE` constraints per table, but only one `PRIMARY KEY` per table",
+        "Exactly one of each",
+        "Unlimited `PRIMARY KEY`s and zero `UNIQUE` constraints"
+      ],
+      "correctIndex": 1,
+      "explanation": "Both `UNIQUE` and `PRIMARY KEY` prevent duplicate values, and a `PRIMARY KEY` automatically implies uniqueness plus `NOT NULL`. However, a table can have multiple `UNIQUE` columns (like email and phone) while having only **one** `PRIMARY KEY`."
+    },
+    {
+      "id": "d6-q5",
+      "question": "Which constraint restricts values in a column to satisfy a specific rule (for example, `age > 18`), aborting rows that fail?",
+      "options": [
+        "`DEFAULT`",
+        "`AUTO_INCREMENT`",
+        "`CHECK`",
+        "`FOREIGN KEY`"
+      ],
+      "correctIndex": 2,
+      "explanation": "The `CHECK` constraint enforces a boolean validation rule on column values (or across columns in the same row). Any insert or update violating the condition is aborted."
+    }
+  ]
+}

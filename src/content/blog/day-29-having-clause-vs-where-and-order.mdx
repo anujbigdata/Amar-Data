@@ -1,0 +1,134 @@
+---
+title: "Day 29: HAVING Clause vs WHERE & Multi-Clause Execution Order"
+description: "Learn why WHERE fails on aggregates (Error 1054), filter summary buckets with HAVING, label groups with CASE, and master SQL execution order."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "having", "group-by", "order-by", "execution-order"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 5
+moduleTitle: "Grouping, Having & Analytical Query Clauses"
+lessonNumber: 29
+---
+
+Think about organizing a college sports tournament:
+1. **`WHERE` is the registration desk:** It decides *which individual players* are even allowed to join (*"ignore players from outside departments `dept_id != 20`"*).
+2. **`GROUP BY` builds the teams** (*"form buckets by `dept_id`"*).
+3. **`HAVING` is the finals qualifier:** Once each team is formed and its average score (`AVG(salary)`) is calculated, `HAVING` eliminates *entire teams* (*"keep only departments with average pay `> 60,000`"*).
+
+That explains why **`WHERE av > 60000` crashes with `Error 1054`** — and why **`HAVING`** exists!
+
+---
+
+## 1. Writing Order vs Execution Order (Never Forget This!)
+
+```text
+Written Order:      SELECT  ->  FROM  ->  WHERE  ->  GROUP BY  ->  HAVING  ->  ORDER BY  ->  LIMIT
+Execution Order:    FROM    ->  WHERE ->  GROUP BY -> HAVING   ->  SELECT  ->  ORDER BY  ->  LIMIT
+```
+
+<MermaidBlock
+  chart={`flowchart LR
+    F["1. FROM"] --> W["2. WHERE (filter rows)"]
+    W --> G["3. GROUP BY (make buckets)"]
+    G --> H["4. HAVING (filter buckets)"]
+    H --> S["5. SELECT (compute columns & aliases)"]
+    S --> O["6. ORDER BY & LIMIT"]
+    style H fill:#6366f1,color:#fff
+    style W fill:#0891b2,color:#fff`}
+  caption="Because HAVING runs before SELECT aliases (or uses aggregate functions after GROUP BY), aggregates go in HAVING — never WHERE!"
+/>
+
+<Callout type="warning" title="Why WHERE av > 60000 Crashed in Class Notes (Error 1054)">
+  In MySQL, writing <code>WHERE av &gt; 60000</code> or <code>WHERE AVG(salary) &gt; 60000</code> triggers <strong>Error 1054: Unknown column 'av' in 'where clause'</strong> because <code>WHERE</code> executes on individual rows <em>before</em> grouping and aliasing happen. Moving that check to <code>HAVING AVG(salary) &gt; 60000</code> (or <code>HAVING av &gt; 60000</code> in MySQL/SQLite) solves it immediately! *(Tip: PostgreSQL/Oracle require writing <code>HAVING AVG(salary) &gt; 60000</code> directly rather than the alias `av`, so writing the full aggregate in <code>HAVING</code> works in every SQL database!)*
+</Callout>
+
+---
+
+## 2. Multi-Clause Scenarios You Should Practice
+
+1. **Top department by employee count (`GROUP BY` + `ORDER BY` + `LIMIT`):**
+   ```sql
+   SELECT dept_id, COUNT(emp_id) AS cn
+   FROM employee
+   GROUP BY dept_id
+   ORDER BY cn DESC
+   LIMIT 1;
+   ```
+2. **Label departments with `CASE`, compute `MAX` & `AVG`, and sort alphabetically:**
+   *(Notice a subtle lesson from class notes Q2: if you decode `dept_id = 70` AND `80` both to `'IT'` in `SELECT`, yet write `GROUP BY dept_id`, SQL still emits two separate `'IT'` rows — one for `70` (`84,200`) and one for `80` (`60,100`)! Grouping by the same `CASE ... END` expression merges them if desired!)*
+3. **Filter groups by size AND average salary range:**
+   ```sql
+   SELECT dept_id, SUM(salary) AS total_pay, AVG(salary) AS av
+   FROM employee
+   GROUP BY dept_id
+   HAVING COUNT(emp_id) > 1
+      AND AVG(salary) BETWEEN 50000 AND 60000
+   ORDER BY AVG(salary) DESC;
+   -- Only dept 40 (SUM=106400, AVG=53200) qualifies!
+   ```
+4. **Combined pre-group or post-group filters + sorting (`dept_id > 20` & `AVG > 40000`):**
+   ```sql
+   SELECT dept_id, AVG(salary) AS av
+   FROM employee
+   GROUP BY dept_id
+   HAVING dept_id > 20 AND AVG(salary) > 40000
+   ORDER BY dept_id DESC;
+   ```
+
+---
+
+## 3. Run All 5 `HAVING` Scenarios Live
+
+<SqlTryIt
+  title="Interactive Lab — HAVING, CASE Grouping & Multi-Clause Queries"
+  description="Test Error-1054-free HAVING filters, multi-condition bucket checks, CASE department labels, and ORDER BY sorting live."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 78000, 80),
+  (2, 'tom',   84200, 70),
+  (3, 'mike',  98200, 50),
+  (4, 'andy',  42200, 80),
+  (5, 'anjel', 42200, 40),
+  (6, 'ram',   64200, 40),
+  (7, 'rohan', 84200, 20),
+  (8, 'john',  124200, 20);
+  `}
+  initialSql={`SELECT\n  dept_id,\n  SUM(salary) AS total_salary,\n  AVG(salary) AS avg_salary\nFROM employee\nGROUP BY dept_id\nHAVING AVG(salary) > 60000\nORDER BY dept_id;`}
+  presets={[
+    {
+      label: "HAVING COUNT > 1 & AVG 50k–60k",
+      sql: "SELECT dept_id, SUM(salary) AS total_pay, AVG(salary) AS av\nFROM employee\nGROUP BY dept_id\nHAVING COUNT(emp_id) > 1\n   AND AVG(salary) BETWEEN 50000 AND 60000\nORDER BY AVG(salary) DESC;",
+      note: "Only dept 40 survives because dept 80 averages 60,100 (just above 60k)!"
+    },
+    {
+      label: "CASE Dept Labels Sorted A–Z",
+      sql: "SELECT\n  CASE dept_id\n    WHEN 20 THEN 'Sales'\n    WHEN 30 THEN 'EXE'\n    WHEN 40 THEN 'SHP'\n    WHEN 50 THEN 'MRK'\n    ELSE 'IT'\n  END AS dept,\n  MAX(salary) AS max_sal,\n  AVG(salary) AS avg_sal\nFROM employee\nGROUP BY dept_id\nORDER BY dept;",
+      note: "Notice how IT appears for both dept 70 and dept 80 because GROUP BY used dept_id."
+    },
+    {
+      label: "Dept > 20 & AVG > 40k Sorted Desc",
+      sql: "SELECT dept_id, AVG(salary) AS av\nFROM employee\nGROUP BY dept_id\nHAVING dept_id > 20 AND AVG(salary) > 40000\nORDER BY dept_id DESC;",
+      note: "Displays depts 80, 70, 50, 40 in descending dept_id order."
+    },
+    {
+      label: "Highest Headcount Dept (LIMIT 1)",
+      sql: "SELECT dept_id, COUNT(emp_id) AS cn\nFROM employee\nGROUP BY dept_id\nORDER BY cn DESC, dept_id ASC\nLIMIT 1;",
+      note: "Finds the largest headcount tier (2 employees -> dept 20 first)."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Filter **rows** in `WHERE` (preferable before grouping for performance: `WHERE dept_id > 20`), and filter **aggregated groups** in `HAVING` (`HAVING AVG(salary) > 60000`).
+- Memorize SQL execution order: **`FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT`**.

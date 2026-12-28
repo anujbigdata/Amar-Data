@@ -1,0 +1,143 @@
+---
+title: "Day 13: Keyword Operators — DISTINCT, BETWEEN, IN & IS NULL"
+description: "Remove duplicates with DISTINCT, test inclusive ranges with BETWEEN ... AND, replace long OR chains with IN, and detect missing values accurately using IS NULL."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "distinct", "between", "in-operator", "is-null"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 3
+moduleTitle: "Filtering, Concatenation & Query Operators"
+lessonNumber: 13
+---
+
+Writing `salary >= 40000 AND salary <= 70000` or chaining five `OR` conditions gets tiring fast. SQL gives you four crisp **Keyword Operators**—`DISTINCT`, `BETWEEN ... AND`, `IN`, and `IS NULL`—that turn verbose conditions into plain English.
+
+---
+
+## 1. Real-Life Analogy: Organizing a College Fest Guest List
+
+Imagine managing the sign-up sheet for a campus hackathon:
+- **`DISTINCT`:** Multiple students from the **IT** branch registered—how many *unique* branches showed up?
+- **`BETWEEN ... AND`:** Check badge IDs printed in batch `#100` to `#250` (inclusive!).
+- **`IN`:** Pull registrations for students in `('IT', 'CSE', 'ECE')` without writing `dept = ... OR ...` three times.
+- **`IS NULL`:** Find anyone who left their **T-shirt size blank** (`NULL` — you can't search `size = ''` if nothing was ever entered!).
+
+<ConceptCards
+  title="Four Keyword Operators at a Glance"
+  subtitle="Click each card to flip and see how to write and negate it."
+  cards={[
+    {
+      term: "SELECT DISTINCT",
+      badge: "Unique Values",
+      summary: "Removes duplicate values from the query output so every distinct salary or department appears once.",
+      example: "SELECT DISTINCT salary FROM employee;  -- 6 unique salaries out of 8 rows"
+    },
+    {
+      term: "BETWEEN a AND b",
+      badge: "Range Test (Inclusive)",
+      summary: "Shorthand for col >= a AND col <= b. Works on numbers, dates, and text alphabetically.",
+      example: "WHERE hire_date BETWEEN '2018-01-01' AND '2020-01-01'  -- or NOT BETWEEN"
+    },
+    {
+      term: "IN (v1, v2, ...)",
+      badge: "List Membership",
+      summary: "Matches any exact value inside parentheses—clean alternative to multiple OR checks.",
+      example: "WHERE salary IN (78000, 42200, 64200)  -- negate with NOT IN (...)"
+    },
+    {
+      term: "IS NULL / IS NOT NULL",
+      badge: "Missing Data Check",
+      summary: "Never use = NULL or != NULL (always UNKNOWN!). Always ask IS NULL or IS NOT NULL.",
+      example: "WHERE dept_id IS NULL;  -- finds newly onboarded staff with unassigned dept"
+    }
+  ]}
+/>
+
+---
+
+## 2. How Each Operator Works in Practice
+
+### `DISTINCT`: Deduplicating Results
+In our `employee` table, Andy and Anjel both earn `42200`, and Tom and Rohan both earn `84200`. Running `SELECT DISTINCT salary FROM employee;` shrinks 8 rows down to the **6 unique salaries**.
+
+### `BETWEEN ... AND` (The Range Test Operator)
+- **Numbers:** `WHERE salary BETWEEN 40000 AND 70000` matches Andy (`42200`), Anjel (`42200`), and Ram (`64200`). Negating it with `NOT BETWEEN` returns the five employees earning outside that range!
+- **Dates:** `WHERE hire_date BETWEEN '2018-01-01' AND '2020-01-01'` finds Anjel (`2019-09-26`) and Ram (`2018-12-26`).
+- **Alphabetical Text:** `WHERE first_name BETWEEN 'a' AND 'l'` checks words falling alphabetically between `'a'` and `'l'` (`kelly`, `andy`, `anjel`, `john`).
+  *(Note: MySQL compares text case-insensitively by default so `'A'` and `'L'` match lowercase names; in case-sensitive databases like SQLite or PostgreSQL, match the case of stored strings like `'a'` and `'l'` or wrap with `LOWER(first_name)`!)*
+
+### `IN` vs `NOT IN`
+- `WHERE salary IN (78000, 42200, 64200)` returns Kelly, Andy, Anjel, and Ram.
+- `WHERE salary NOT IN (78000, 42200, 64200)` returns Tom, Mike, Rohan, and John.
+
+### `IS NULL` vs `IS NOT NULL`
+Suppose Rohan (`emp_id = 7`) and John (`emp_id = 8`) were moved into a reassignment pool (`UPDATE employee SET dept_id = NULL WHERE emp_id > 6;`).
+- `WHERE dept_id = NULL` -> returns **nothing** (comparing anything with unknown is unknown).
+- `WHERE dept_id IS NULL` -> correctly returns **Rohan** and **John**.
+- `WHERE dept_id IS NOT NULL` -> returns the **6 employees** who already have departments.
+
+---
+
+## 3. Try All Four Keyword Operators Live
+
+Notice our setup script below updates `emp_id > 6` so `rohan` and `john` have `dept_id = NULL` — just like Scenario 10 in your class notes!
+
+<SqlTryIt
+  title="Interactive Lab — DISTINCT, BETWEEN, IN & IS NULL"
+  description="Explore unique salaries, inclusive ranges, value lists, and real NULL detection in the browser."
+  setupSql={`
+CREATE TABLE employee (
+  emp_id INTEGER PRIMARY KEY,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  hire_date TEXT,
+  salary INTEGER,
+  dept_id INTEGER
+);
+INSERT INTO employee VALUES
+  (1, 'kelly', 'davis', 'davis@gmail.com', '2021-01-22', 78000, 80),
+  (2, 'tom',   'taylor', 'tom@gmail.com',  '2020-09-22', 84200, 70),
+  (3, 'mike',  'whalen', 'mike@gmail.com', '2021-06-30', 98200, 50),
+  (4, 'andy',  'lumb',   'andy@gmail.com', '2021-02-27', 42200, 80),
+  (5, 'anjel', 'nair',   'anj@gmail.com',  '2019-09-26', 42200, 40),
+  (6, 'ram',   'kumar',  'ram@gmail.com',  '2018-12-26', 64200, 40),
+  (7, 'rohan', 'sharma', 'ro@gmail.com',   '2021-02-09', 84200, 20),
+  (8, 'john',  'king',   'j0@gmail.com',   '2021-02-09', 124200, 20);
+UPDATE employee SET dept_id = NULL WHERE emp_id > 6;
+  `}
+  initialSql={`SELECT emp_id, first_name, last_name, salary, dept_id\nFROM employee\nWHERE dept_id IS NULL;`}
+  presets={[
+    {
+      label: "DISTINCT Salaries",
+      sql: "SELECT DISTINCT salary FROM employee;",
+      note: "Deduplicates 8 rows into 6 distinct salary amounts."
+    },
+    {
+      label: "BETWEEN Dates",
+      sql: "SELECT first_name, last_name, hire_date FROM employee\nWHERE hire_date BETWEEN '2018-01-01' AND '2020-01-01';",
+      note: "Includes both endpoints — returns anjel and ram."
+    },
+    {
+      label: "Alphabetical BETWEEN ('a' to 'l')",
+      sql: "SELECT first_name, last_name FROM employee\nWHERE LOWER(first_name) BETWEEN 'a' AND 'l';",
+      note: "Using LOWER() guarantees consistent alphabetical range matching across SQL dialects."
+    },
+    {
+      label: "IN List & IS NOT NULL",
+      sql: "SELECT first_name, salary, dept_id FROM employee\nWHERE salary IN (78000, 42200, 64200) AND dept_id IS NOT NULL;",
+      note: "Matches discrete list values while ensuring dept_id exists."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- `DISTINCT` deduplicates query output rows (and applies across all columns listed after `SELECT DISTINCT`).
+- `BETWEEN a AND b` is always **inclusive** (`a` and `b` included); `NOT BETWEEN` excludes that range.
+- `IN (...)` replaces messy multi-`OR` chains cleanly.
+- Never write `= NULL`; always use `IS NULL` or `IS NOT NULL`.

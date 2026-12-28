@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Navbar from '../../components/layout/Navbar.astro';
+import Footer from '../../components/layout/Footer.astro';
+import { hasInterviewPrepContent } from '../../lib/catalog';
+
+export async function getStaticPaths() {
+  if (!hasInterviewPrepContent()) {
+    return [];
+  }
+  const entries = (await getCollection('interviewPrep')).filter(
+    (entry) => !entry.data.draft && !entry.data.isPlaceholder
+  );
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<BaseLayout title={`${entry.data.title} — Interview Prep`} description={entry.data.description}>
+  <Navbar />
+
+  <main class="flex-1 mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <a
+      href="/interview-prep"
+      class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline dark:text-cyan-400"
+    >
+      &larr; Back to Interview Prep
+    </a>
+
+    <header class="mt-4 border-b border-zinc-200 pb-6 dark:border-zinc-800">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="rounded-md bg-indigo-500/10 px-2.5 py-0.5 font-semibold text-indigo-600 dark:text-cyan-300">
+          {entry.data.topic}
+        </span>
+        {entry.data.jobTitles.map((jt) => (
+          <span class="rounded-md border border-zinc-200 px-2 py-0.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+            {jt}
+          </span>
+        ))}
+      </div>
+      <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
+        {entry.data.title}
+      </h1>
+      <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+        {entry.data.description}
+      </p>
+    </header>
+
+    <article class="prose prose-zinc max-w-none pt-8 dark:prose-invert">
+      <Content />
+    </article>
+  </main>
+
+  <Footer />
+</BaseLayout>

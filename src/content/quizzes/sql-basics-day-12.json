@@ -1,0 +1,78 @@
+{
+  "title": "Day 12: Arithmetic Operators, Precedence & Column Aliases",
+  "description": "Calculate bonuses, annual/half-yearly pay, percentages, and remainders on the fly using +, -, *, /, %, AS aliases, and operator precedence.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "easy",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 3,
+  "moduleTitle": "Filtering, Concatenation & Query Operators",
+  "lessonNumber": 12,
+  "lessonSlug": "day-12-arithmetic-operators-precedence-aliases",
+  "questions": [
+    {
+      "id": "d12-q1",
+      "question": "Following SQL arithmetic precedence (`%`, `*`, `/` before `+`, `-`, left-to-right within the same tier), what does `SELECT 100 / 10 * 2 + 5 - 2 % 3;` evaluate to?",
+      "options": [
+        "`23`",
+        "`10`",
+        "`25`",
+        "`8`"
+      ],
+      "correctIndex": 0,
+      "explanation": "Evaluate left-to-right in the higher tier (`*`, `/`, `%`): `100 / 10 = 10`, `10 * 2 = 20`, `2 % 3 = 2`. Then `+` and `-`: `20 + 5 - 2 = 23`."
+    },
+    {
+      "id": "d12-q2",
+      "question": "If `employee.salary` is stored as a monthly pay of `78000`, what does `SELECT first_name, salary + 1000 AS preview_pay FROM employee;` do to the stored table?",
+      "options": [
+        "Permanently increases every row's stored salary by 1000",
+        "Calculates `salary + 1000` only for the query output while leaving table data untouched",
+        "Deletes the original `salary` column",
+        "Throws an error unless you run `UPDATE` first"
+      ],
+      "correctIndex": 1,
+      "explanation": "`SELECT` expressions compute values dynamically for display/reporting without mutating the underlying table. To save changes permanently, you would need an `UPDATE` query."
+    },
+    {
+      "id": "d12-q3",
+      "question": "Which `WHERE` condition keeps employees whose salary is NOT evenly divisible by `3`?",
+      "options": [
+        "`WHERE salary / 3 != 0`",
+        "`WHERE salary % 3 != 0`",
+        "`WHERE salary * 3 = 0`",
+        "`WHERE MOD = 3`"
+      ],
+      "correctIndex": 1,
+      "explanation": "The modulus operator `%` returns the remainder after integer division. If `salary % 3` is `0`, it divides evenly by 3; if `salary % 3 != 0`, there is a non-zero remainder."
+    },
+    {
+      "id": "d12-q4",
+      "question": "What is the purpose of the `AS` keyword in `SELECT first_name AS fn, salary * 12 AS annual_salary FROM employee;`?",
+      "options": [
+        "It creates a permanent duplicate column inside the database",
+        "It gives readable temporary column headings (aliases) in the query result",
+        "It sorts the output alphabetically by `fn`",
+        "It converts integers into text"
+      ],
+      "correctIndex": 1,
+      "explanation": "An alias (`AS annual_salary`) renames the output column header for readability without modifying the table schema."
+    },
+    {
+      "id": "d12-q5",
+      "question": "To calculate a **10% salary raise** in SQL, which expression gives the new total salary?",
+      "options": [
+        "`salary + 10`",
+        "`salary * 10 / 100`",
+        "`salary + (salary * 10.0 / 100)`",
+        "`salary % 10`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`salary * 10.0 / 100` calculates only the 10% raise amount. Adding it back to `salary` (`salary + salary * 10.0 / 100`, or `salary * 1.10`) gives the incremented total salary."
+    }
+  ]
+}

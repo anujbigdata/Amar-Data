@@ -1,0 +1,78 @@
+{
+  "title": "Day 18: Built-In String Functions — UPPER, LOWER, LENGTH, CONCAT & SUBSTRING",
+  "description": "Transform text case, check string lengths without LIKE, join columns cleanly with CONCAT and CONCAT_WS, and slice exact characters using SUBSTRING.",
+  "category": "SQL Basics Quizzes",
+  "difficulty": "medium",
+  "roles": [
+    "data-engineer",
+    "data-analyst",
+    "analytics-engineer"
+  ],
+  "course": "sql-basics",
+  "moduleNumber": 4,
+  "moduleTitle": "Built-in SQL Functions (String, Numeric & Date)",
+  "lessonNumber": 18,
+  "lessonSlug": "day-18-string-functions-upper-lower-concat-substring",
+  "questions": [
+    {
+      "id": "d18-q1",
+      "question": "How does `CONCAT_WS('_', first_name, last_name, email)` improve on standard `CONCAT()` when joining several columns?",
+      "options": [
+        "It converts every string to uppercase automatically",
+        "You write the separator (`'_'`) **once** as the first argument, and `CONCAT_WS` places it between every column (while skipping NULLs cleanly)",
+        "It only accepts two arguments",
+        "It sorts the concatenated words alphabetically"
+      ],
+      "correctIndex": 1,
+      "explanation": "`CONCAT_WS` stands for *Concatenate With Separator*. Instead of repeating `'_'` between every column inside `CONCAT(...)`, you pass the delimiter once up front."
+    },
+    {
+      "id": "d18-q2",
+      "question": "In SQL `SUBSTRING('RONALDO', 2, 5)`, why does counting start at `'O'` instead of `'N'`?",
+      "options": [
+        "SQL string indexing is **1-based** (`R` is 1, `O` is 2), and `5` means take 5 characters starting from position 2 (`'ONALD'`)",
+        "Position `2` stops at index 5 exclusively",
+        "`SUBSTRING` drops every second letter",
+        "`SUBSTRING` counts from the right side"
+      ],
+      "correctIndex": 0,
+      "explanation": "Unlike Python or JavaScript (0-based indexing), SQL `SUBSTRING(str, start, length)` treats the first character as position **1**. Starting at 2 (`'O'`) and taking 5 characters gives `'ONALD'`."
+    },
+    {
+      "id": "d18-q3",
+      "question": "What does `SUBSTRING(first_name, -1)` extract from `'kelly'`?",
+      "options": [
+        "Nothing; negative positions throw an error",
+        "The **last character** (`'y'`), because negative start positions count backward from the end of the string",
+        "The first character (`'k'`)",
+        "The string reversed (`'yllek'`)"
+      ],
+      "correctIndex": 1,
+      "explanation": "A negative starting position counts from the right end: `-1` is the last character (`'y'`), and `-2, 1` is the second-to-last character (`'l'`)."
+    },
+    {
+      "id": "d18-q4",
+      "question": "Which query finds employees earning a **5-digit salary** without using the `LIKE` operator?",
+      "options": [
+        "`WHERE SALARY > 5`",
+        "`WHERE LENGTH(salary) = 5`",
+        "`WHERE UPPER(salary) = 5`",
+        "`WHERE SUBSTRING(salary, 5) = 0`"
+      ],
+      "correctIndex": 1,
+      "explanation": "`LENGTH(salary)` counts the number of characters/digits when formatted as text, returning `5` for `78000` and `6` for `124200`."
+    },
+    {
+      "id": "d18-q5",
+      "question": "What does `UPPER(SUBSTRING('kelly', 1, 1)) || SUBSTRING('kelly', 2)` output?",
+      "options": [
+        "`KELLY`",
+        "`kELLY`",
+        "`Kelly` (Title Case: first character uppercase, remainder preserved from index 2 onward)",
+        "`kelly12`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`SUBSTRING('kelly', 1, 1)` grabs `'k'` -> `UPPER` turns it into `'K'`. Then `SUBSTRING('kelly', 2)` grabs `'elly'`, giving `'Kelly'`!"
+    }
+  ]
+}

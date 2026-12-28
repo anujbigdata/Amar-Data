@@ -1,0 +1,122 @@
+---
+title: "Day 36: Cross-Dialect NULL Functions (COALESCE, ISNULL, NVL) & Inline Subqueries"
+description: "Stop NULL arithmetic bugs across MySQL, SQL Server, Oracle & MS Access using COALESCE, IFNULL, ISNULL, NVL, and place subqueries cleanly inside SELECT and FROM."
+pubDate: "2026-12-24"
+author: "Anuj Singh"
+tags: ["sql-basics", "coalesce", "isnull", "nvl", "subquery", "derived-tables"]
+roles: ["data-engineer", "data-analyst", "analytics-engineer"]
+readingTime: "8 min read"
+course: "sql-basics"
+moduleNumber: 7
+moduleTitle: "Advanced Querying — Sorting, Sets, Windows & Table Copying"
+lessonNumber: 36
+---
+
+Picture billing inventory at your family kirana shop: you stock **23 kg of Basmati Rice**, currently have **no pending restock order (`PendingOrder = NULL`)**, and ask SQL for total projected stock (`Price * (InStock + PendingOrder)`). Suddenly SQL prints **`NULL`** instead of `23 * Price`! Why? Because in SQL math, **anything + `NULL` = `NULL`**!
+
+Today we close **two big practical gaps**:
+1. Handling missing `NULL` numbers cleanly across **all 5 database dialects** (`COALESCE`, `IFNULL`, `ISNULL`, `NVL`, MS Access `IIf(IsNull(...))`).
+2. Putting **Subqueries inside `SELECT` and `FROM`** (derived temporary tables) alongside Day 31's `WHERE` subqueries!
+
+---
+
+## 1. The Standard Solution: `COALESCE()` & Dialect Null Functions
+
+Never let a missing `PendingOrder` wipe out your invoice math! Wrapping `PendingOrder` with a null-fallback function turns `NULL` into `0` before addition runs:
+
+| Database Engine | Null-Safe Function | Real Inventory Formula |
+| --- | --- | --- |
+| **ANSI Standard** *(MySQL, SQL Server, Oracle, Postgres, SQLite)* | **`COALESCE(v1, v2, ..., fallback)`** | `Price * (InStock + COALESCE(InOrder, 0))` *(Preferred! Takes 2+ arguments!)* |
+| **MySQL** | `IFNULL(expr, 0)` | `Price * (InStock + IFNULL(InOrder, 0))` |
+| **SQL Server** | `ISNULL(expr, 0)` | `Price * (InStock + ISNULL(InOrder, 0))` |
+| **Oracle** | `NVL(expr, 0)` | `Price * (InStock + NVL(InOrder, 0))` |
+| **MS Access** | `IIf(IsNull(expr), 0, expr)` | `Price * (InStock + IIf(IsNull(InOrder), 0, InOrder))` |
+
+Look why engineers love **`COALESCE(phone_primary, phone_secondary, 'Not Provided')`**: unlike `IFNULL`/`NVL` (which only check 2 inputs), **`COALESCE`** walks left-to-right across *as many fallback columns as you pass* and returns the very first non-`NULL` value!
+
+---
+
+## 2. Subqueries Inside `SELECT` and `FROM`
+
+In Day 31 we used subqueries inside `WHERE` and `HAVING`. You can also place them right inside **`SELECT`** or **`FROM`**:
+
+### A. Subquery Inside `SELECT` (Scalar Benchmark Column)
+Want to show every grocery item alongside the **company-wide average price** on the exact same row?
+```sql
+SELECT product_name, price,
+  (SELECT ROUND(AVG(price), 2) FROM products) AS store_avg_price,
+  price - (SELECT ROUND(AVG(price), 2) FROM products) AS diff_from_avg
+FROM products;
+```
+The inner scalar query computes once and sits right beside every row!
+
+### B. Subquery Inside `FROM` (Derived / Temporary Table)
+Think of this like saving a mini-summary sheet in your head before filtering it further! First build a summarized city count inside `(...) AS CityCounts`, then query it like a normal table:
+```sql
+SELECT city, total_shops
+FROM (
+  SELECT city, COUNT(*) AS total_shops
+  FROM shops
+  GROUP BY city
+) AS CityCounts
+WHERE total_shops >= 2;
+```
+*(Important rule: Always give your `FROM (...)` derived table an alias like **`AS CityCounts`** — MySQL and SQL Server require it!)*
+
+---
+
+## 3. Try `COALESCE`, `IFNULL` & `SELECT`/`FROM` Subqueries Live
+
+Notice **Basmati Rice 5kg** in `kirana_inventory` has `in_order = NULL` — compare Preset 1 (broken `NULL` math) against Preset 2 (`COALESCE` fix)!
+
+<SqlTryIt
+  title="Interactive Lab — COALESCE Null Fix & SELECT / FROM Subqueries"
+  description="Witness the NULL arithmetic trap first-hand, fix it with COALESCE/IFNULL, benchmark items against average price, and query derived FROM tables."
+  setupSql={`
+CREATE TABLE kirana_inventory (
+  pid INTEGER PRIMARY KEY,
+  product_name TEXT,
+  city TEXT,
+  price REAL,
+  in_stock INTEGER,
+  in_order INTEGER
+);
+INSERT INTO kirana_inventory VALUES
+  (1, 'Basmati Rice 5kg',   'Mumbai',    550, 16, NULL),
+  (2, 'Toor Dal 1kg',       'Mumbai',    160, 23, 15),
+  (3, 'Mustard Oil 1L',     'Delhi',     190, 9,  20),
+  (4, 'Darjeeling Tea',     'Kolkata',   280, 12, NULL),
+  (5, 'Filter Coffee',      'Bengaluru', 360, 18, 10),
+  (6, 'Amul Butter 500g',   'Mumbai',    275, 14, 6);
+  `}
+  initialSql={`SELECT\n  product_name,\n  in_stock,\n  in_order,\n  price * (in_stock + in_order)                 AS broken_null_total,\n  price * (in_stock + COALESCE(in_order, 0))    AS safe_coalesce_total\nFROM kirana_inventory;`}
+  presets={[
+    {
+      label: "Broken NULL Math vs COALESCE Fix",
+      sql: "SELECT product_name, in_stock, in_order,\n  price * (in_stock + in_order) AS broken_total,\n  price * (in_stock + COALESCE(in_order, 0)) AS safe_total\nFROM kirana_inventory;",
+      note: "Basmati Rice & Darjeeling Tea show NULL on broken_total, but real totals with COALESCE(..., 0)!"
+    },
+    {
+      label: "Multi-Fallback COALESCE Priority",
+      sql: "SELECT product_name,\n  COALESCE(in_order, in_stock, 0) AS active_units,\n  IFNULL(in_order, 0) AS zero_filled_order\nFROM kirana_inventory;",
+      note: "COALESCE picks in_order first, falls back to in_stock when NULL, then 0."
+    },
+    {
+      label: "Subquery in SELECT (Avg Price Benchmark)",
+      sql: "SELECT product_name, price,\n  (SELECT ROUND(AVG(price), 2) FROM kirana_inventory) AS avg_price,\n  ROUND(price - (SELECT AVG(price) FROM kirana_inventory), 2) AS vs_avg\nFROM kirana_inventory;",
+      note: "Displays store average beside every single item without collapsing rows!"
+    },
+    {
+      label: "Subquery in FROM (Derived Table)",
+      sql: "SELECT city, item_count\nFROM (\n  SELECT city, COUNT(*) AS item_count\n  FROM kirana_inventory\n  GROUP BY city\n) AS CitySummary\nWHERE item_count >= 2;",
+      note: "Aggregates cities inside FROM (...) AS CitySummary, then filters Mumbai (>= 2)."
+    }
+  ]}
+/>
+
+---
+
+## Key Takeaways
+
+- Prefer **`COALESCE(expr, 0)`** over dialect-specific `ISNULL()` (SQL Server) or `NVL()` (Oracle) so your SQL runs everywhere and accepts multiple fallbacks.
+- Put scalar benchmarks inside **`SELECT (...)`** and multi-step aggregated temp tables inside **`FROM (...) AS alias`**.
